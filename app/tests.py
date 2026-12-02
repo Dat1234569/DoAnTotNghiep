@@ -22,6 +22,38 @@ from .views.medicine_stock import _sync_admin_medicine_alerts
 from .views.reports import _new_patients_this_month
 
 
+@override_settings(STORAGES={
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+})
+class PatientAccessTests(TestCase):
+    def test_doctor_access_is_limited_to_assigned_patients(self):
+        user = User.objects.create_user(username="assigned-doctor")
+        Profile.objects.create(user=user, role="doctor")
+        doctor = Doctor.objects.create(user=user, full_name="Test Doctor")
+        assigned = Patient.objects.create(full_name="Patient Assigned")
+        unrelated = Patient.objects.create(full_name="Patient Unrelated")
+        for day in (1, 2):
+            Appointment.objects.create(
+                patient=assigned, doctor=doctor, appt_date=date(2026, 12, day), appt_time="09:00",
+            )
+        self.client.force_login(user)
+        url = reverse("patient_list")
+        self.assertEqual(list(self.client.get(url).context["patients"]), [assigned])
+        self.assertFalse(self.client.get(url, {"q": "Unrelated"}).context["patients"].exists())
+        self.assertEqual(self.client.post(reverse("patient_edit", args=[unrelated.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse("patient_edit", args=[assigned.pk]), {
+            "full_name": "Patient Updated",
+        }).status_code, 302)
+        assigned.refresh_from_db()
+        self.assertEqual(assigned.full_name, "Patient Updated")
+
+        reception = User.objects.create_user(username="patient-directory-reception")
+        Profile.objects.create(user=reception, role="reception")
+        self.client.force_login(reception)
+        self.assertEqual(list(self.client.get(url, {"q": "Unrelated"}).context["patients"]), [unrelated])
+
+
 class DateInputFormatTests(SimpleTestCase):
     def test_public_booking_symptoms_are_optional(self):
         self.assertFalse(PublicBookingForm.base_fields["symptom_note"].required)

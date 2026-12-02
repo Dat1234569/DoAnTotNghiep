@@ -7,6 +7,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from ..decorators import role_required
 from ..forms import DoctorAccountForm, DepartmentForm, DoctorEditForm, PatientForm, ServiceForm
 from ..models import Profile, Department, Doctor, Patient, Service
+from ..utils import get_role
 
 from .notifications import _notify_admins
 
@@ -112,11 +113,18 @@ def doctor_delete(request, pk):
     return redirect("doctor_list")
 
 
+def _patients_for_user(user):
+    patients = Patient.objects.all()
+    if get_role(user) == "doctor":
+        patients = patients.filter(appointments__doctor__user=user).distinct()
+    return patients
+
+
 @login_required
 @role_required("admin", "reception", "doctor")
 def patient_list(request):
     q = request.GET.get("q", "").strip()
-    patients = Patient.objects.all().order_by("-id")
+    patients = _patients_for_user(request.user).order_by("-id")
     if q:
         patients = patients.filter(Q(full_name__icontains=q) | Q(phone__icontains=q))
     return render(request, "app/patients.html", {"patients": patients, "q": q})
@@ -136,7 +144,7 @@ def patient_create(request):
 @login_required
 @role_required("admin", "reception", "doctor")
 def patient_edit(request, pk):
-    patient = get_object_or_404(Patient, pk=pk)
+    patient = get_object_or_404(_patients_for_user(request.user), pk=pk)
     if request.method == "POST":
         form = PatientForm(request.POST, instance=patient)
         if form.is_valid():
