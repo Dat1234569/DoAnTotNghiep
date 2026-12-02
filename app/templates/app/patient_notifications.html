@@ -1,0 +1,11 @@
+{% extends "app/base.html" %}
+{% block title %}Thông báo — Phòng khám An Tâm{% endblock %}
+{% block full_content %}
+<main style="max-width:1100px;margin:40px auto;padding:0 20px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+    <div><h1>Thông báo của bạn</h1><p>Thông tin cập nhật về lịch khám, đơn thuốc và thanh toán.</p></div>
+    <a href="{% url 'patient_home' %}">Về khu vực bệnh nhân</a>
+  </div>
+  {% include "app/notifications_list.html" %}
+</main>
+{% endblock %}

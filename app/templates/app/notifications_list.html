@@ -1,0 +1,32 @@
+<div>
+  {% if unread_count %}
+  <form method="post" style="margin-bottom:16px;">
+    {% csrf_token %}<input type="hidden" name="action" value="mark_all_read">
+    <button class="btn btn-outline" type="submit">Đánh dấu tất cả đã đọc</button>
+  </form>
+  {% endif %}
+  <div class="panel">
+    <table>
+      <thead><tr><th>Thông báo</th><th>Thời điểm</th><th>Trạng thái</th><th></th></tr></thead>
+      <tbody>
+        {% for notification in notifications %}
+        <tr {% if not notification.read_at %}style="background:var(--primary-soft);"{% endif %}>
+          <td><strong>{{ notification.title }}</strong><div class="muted">{{ notification.message }}</div></td>
+          <td>{{ notification.created_at|date:"d/m/Y H:i" }}</td>
+          <td>{% if notification.read_at %}Đã đọc{% else %}Chưa đọc{% endif %}</td>
+          <td class="text-right">
+            {% if not notification.read_at %}
+            <form method="post">
+              {% csrf_token %}<input type="hidden" name="notification_id" value="{{ notification.pk }}">
+              <button class="btn btn-outline btn-sm" type="submit">Đánh dấu đã đọc</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="empty-state">Bạn chưa có thông báo nào.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>

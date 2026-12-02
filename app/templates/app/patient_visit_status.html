@@ -1,0 +1,11 @@
+{% if status == "Chờ xác nhận" %}
+<span class="patient-badge pending">Chưa xác nhận</span>
+{% elif status == "Đã xác nhận" %}
+<span class="patient-badge confirmed">Đã xác nhận</span>
+{% elif status == "Đang khám" %}
+<span class="patient-badge pending">Đang khám</span>
+{% elif status == "Hoàn thành" or status == "Đã khám" %}
+<span class="patient-badge done">Đã khám</span>
+{% else %}
+<span class="patient-badge cancelled">{{ status }}</span>
+{% endif %}

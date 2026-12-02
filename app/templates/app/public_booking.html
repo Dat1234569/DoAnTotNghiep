@@ -1,0 +1,268 @@
+{% extends "app/public_page_base.html" %}
+{% block title %}Đặt lịch khám — Phòng khám An Tâm{% endblock %}
+{% block heading %}Đặt lịch khám{% endblock %}
+{% block intro %}Khai báo thông tin sức khỏe, chọn dịch vụ, bác sĩ và khung giờ còn trống. Không cần đăng nhập.{% endblock %}
+{% block public_page_content %}
+<section class="booking-page">
+  <ol class="booking-progress" aria-label="Tiến độ đặt lịch">
+    <li id="booking-step-info" aria-current="step"><span aria-hidden="true">1</span> Thông tin người khám</li>
+    <li id="booking-step-time"><span aria-hidden="true">2</span> Chọn lịch khám</li>
+  </ol>
+  <div class="booking-card">
+    {% if form.non_field_errors %}<div role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    <form method="post" id="public-booking-form">
+      {% csrf_token %}
+      <section id="health-step">
+        <h2 id="booking-health-heading" tabindex="-1">Thông tin người khám</h2>
+        <div class="form-grid booking-fields">
+          <div class="form-field">{{ form.full_name.label_tag }}{{ form.full_name }}{{ form.full_name.errors }}</div>
+          <div class="form-field">{{ form.phone.label_tag }}{{ form.phone }}{{ form.phone.errors }}</div>
+          <div class="form-field">{{ form.email.label_tag }}{{ form.email }}{{ form.email.errors }}</div>
+          <div class="form-field">{{ form.dob.label_tag }}{{ form.dob }}{{ form.dob.errors }}</div>
+          <div class="form-field">{{ form.gender.label_tag }}{{ form.gender }}{{ form.gender.errors }}</div>
+        </div>
+        <div class="booking-form-section">
+          <h3>Thông tin sức khỏe</h3>
+          <p class="booking-hint">Bạn có thể bỏ qua các mục chưa muốn khai báo. Thông tin này giúp bác sĩ chuẩn bị cho lượt khám.</p>
+          <div class="form-grid booking-fields">
+            <div class="form-field booking-field-wide">{{ form.symptom_note.label_tag }}{{ form.symptom_note }}{{ form.symptom_note.errors }}</div>
+            <div class="form-field">{{ form.allergies_at_booking.label_tag }}{{ form.allergies_at_booking }}{{ form.allergies_at_booking.errors }}</div>
+            <div class="form-field">{{ form.medical_history_at_booking.label_tag }}{{ form.medical_history_at_booking }}{{ form.medical_history_at_booking.errors }}</div>
+            <div class="form-field booking-field-wide">{{ form.current_medications.label_tag }}{{ form.current_medications }}{{ form.current_medications.errors }}</div>
+          </div>
+        </div>
+        <div class="booking-form-section">
+          <h3>Thanh toán và BHYT</h3>
+          <div class="form-grid booking-fields">
+            <div class="form-field">{{ form.insurance_type.label_tag }}{{ form.insurance_type }}{{ form.insurance_type.errors }}</div>
+            <div id="insurance-number-field">
+              <div class="form-field">{{ form.insurance_number.label_tag }}{{ form.insurance_number }}{{ form.insurance_number.errors }}</div>
+            </div>
+          </div>
+          <p class="booking-hint">Phòng khám sẽ đối chiếu BHYT khi tiếp nhận và xác nhận số tiền chi trả.</p>
+        </div>
+        <div class="booking-actions booking-actions-next"><button type="button" class="btn btn-primary" id="continue-to-schedule">Tiếp tục chọn lịch →</button></div>
+      </section>
+
+      <section id="schedule-step" hidden>
+        <h2 id="booking-schedule-heading" tabindex="-1">Chọn lịch khám</h2>
+        <div class="booking-schedule-layout">
+        <div>
+        <div class="form-grid booking-fields">
+          <div class="form-field">
+            {{ form.department.label_tag }}
+            {{ form.department }}{{ form.department.errors }}
+          </div>
+          <div class="form-field">
+            <label for="id_service">{{ form.service.label }}</label>
+            <select name="{{ form.service.html_name }}" id="id_service" required>
+              <option value="">-- Chọn dịch vụ --</option>
+              {% for service in services %}
+              <option value="{{ service.id }}" data-department="{{ service.department_id }}" data-name="{{ service.name }}" {% if form.service.value|stringformat:"s" == service.id|stringformat:"s" %}selected{% endif %}>{{ service.name }} — {% if service.price %}{{ service.price }} đ{% else %}giá đang cập nhật{% endif %}</option>
+              {% endfor %}
+            </select>
+            {{ form.service.errors }}
+            <small class="muted">Nếu chưa được bác sĩ tư vấn dịch vụ cụ thể, bạn có thể chọn khám tổng quát; bác sĩ sẽ đánh giá sau khi thăm khám.</small>
+          </div>
+          <div class="form-field">
+            <label for="id_doctor">{{ form.doctor.label }}</label>
+            <select name="{{ form.doctor.html_name }}" id="id_doctor" required>
+              <option value="">-- Chọn bác sĩ --</option>
+              {% for doctor in doctors %}
+              <option value="{{ doctor.id }}" data-department="{{ doctor.department_id }}" {% if form.doctor.value|stringformat:"s" == doctor.id|stringformat:"s" %}selected{% endif %}>{{ doctor.full_name }}</option>
+              {% endfor %}
+            </select>
+            {{ form.doctor.errors }}
+          </div>
+          <div class="form-field">{{ form.appt_date.label_tag }}{{ form.appt_date }}{{ form.appt_date.errors }}</div>
+        </div>
+        <fieldset class="booking-slot-picker" aria-describedby="slot-status">
+          <legend>Giờ còn trống</legend>
+          <p id="slot-status" class="booking-hint" role="status">Chọn bác sĩ và ngày khám để xem giờ còn trống.</p>
+          {{ form.appt_time.errors }}
+          <div id="booking-slots" class="booking-slots"></div>
+          <button type="button" class="btn btn-outline btn-sm" id="booking-retry" hidden>Thử tải lại giờ</button>
+        </fieldset>
+        </div>
+        <aside class="booking-summary" aria-labelledby="booking-summary-heading">
+          <h3 id="booking-summary-heading">Tóm tắt lịch hẹn</h3>
+          <dl>
+            <div><dt>Dịch vụ</dt><dd id="booking-service-summary">Chưa chọn</dd></div>
+            <div><dt>Bác sĩ</dt><dd id="booking-doctor-summary">Chưa chọn</dd></div>
+            <div class="booking-summary-date"><dt>Ngày và giờ</dt><dd id="booking-datetime-summary">Chưa chọn</dd></div>
+            <div><dt>Hình thức chi trả</dt><dd id="booking-insurance-summary">Chưa chọn</dd></div>
+          </dl>
+          <p class="booking-hint">Phòng khám sẽ xác nhận sau khi nhận yêu cầu đặt lịch.</p>
+        </aside>
+        </div>
+        <div class="booking-actions">
+          <button type="button" class="btn btn-outline" id="back-to-health">← Quay lại</button>
+          <button type="submit" class="btn btn-primary" id="booking-submit" disabled>Gửi yêu cầu đặt lịch</button>
+        </div>
+      </section>
+      <noscript><p>Hãy bật JavaScript để tải và chọn giờ khám.</p></noscript>
+    </form>
+  </div>
+</section>
+{% endblock %}
+{% block extra_js %}
+<script>
+(() => {
+  const department = document.getElementById("id_department");
+  const service = document.getElementById("id_service");
+  const doctor = document.getElementById("id_doctor");
+  const date = document.getElementById("id_appt_date");
+  const slots = document.getElementById("booking-slots");
+  const status = document.getElementById("slot-status");
+  const retry = document.getElementById("booking-retry");
+  const submit = document.getElementById("booking-submit");
+  const insurance = document.getElementById("id_insurance_type");
+  const insuranceNumber = document.getElementById("insurance-number-field");
+  const healthStep = document.getElementById("health-step");
+  const scheduleStep = document.getElementById("schedule-step");
+  const healthFields = Array.from(healthStep.querySelectorAll("input, select, textarea"));
+  const originalDoctors = Array.from(doctor.options).slice(1);
+  const originalServices = Array.from(service.options).slice(1);
+  let slotRequest = 0;
+
+  function toIsoDate(value) {
+    const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim());
+    if (!match) {
+      return "";
+    }
+
+    const [, day, month, year] = match;
+    const parsedDate = new Date(Number(year), Number(month) - 1, Number(day));
+    if (
+      parsedDate.getFullYear() !== Number(year)
+      || parsedDate.getMonth() !== Number(month) - 1
+      || parsedDate.getDate() !== Number(day)
+    ) {
+      return "";
+    }
+
+    return `${year}-${month}-${day}`;
+  }
+
+  function filterChoices(select, originals, placeholder) {
+    const selected = select.value;
+    const choices = originals.filter((option) => option.dataset.department === department.value);
+    select.replaceChildren(new Option(placeholder, ""), ...choices.map((option) => option.cloneNode(true)));
+    select.value = choices.some((option) => option.value === selected) ? selected : "";
+  }
+
+  function updateSummary() {
+    const selectedSlot = slots.querySelector("input:checked")?.value;
+    const dateLabel = toIsoDate(date.value) ? date.value.trim() : "";
+    document.getElementById("booking-service-summary").textContent = service.selectedOptions[0]?.dataset.name || "Chưa chọn";
+    document.getElementById("booking-doctor-summary").textContent = doctor.value ? doctor.selectedOptions[0].textContent : "Chưa chọn";
+    document.getElementById("booking-datetime-summary").textContent = selectedSlot ? `${dateLabel} · ${selectedSlot}` : dateLabel || "Chưa chọn";
+    document.getElementById("booking-insurance-summary").textContent = insurance.value ? insurance.selectedOptions[0].textContent : "Chưa chọn";
+    submit.disabled = !selectedSlot;
+  }
+
+  async function loadSlots(previousTime = "") {
+    const requestId = ++slotRequest;
+    const isoDate = toIsoDate(date.value);
+    slots.replaceChildren();
+    retry.hidden = true;
+    updateSummary();
+    if (!doctor.value || !date.value) {
+      status.textContent = "Chọn bác sĩ và ngày khám để xem giờ còn trống.";
+      return;
+    }
+    if (!isoDate) {
+      status.textContent = "Nhập ngày khám theo định dạng dd/mm/yyyy.";
+      return;
+    }
+
+    status.textContent = "Đang tải giờ còn trống…";
+    try {
+      const params = new URLSearchParams({doctor: doctor.value, date: isoDate});
+      const response = await fetch(`{% url 'public_available_slots' %}?${params}`);
+      const data = await response.json();
+      if (requestId !== slotRequest) return;
+      if (!response.ok) {
+        throw new Error(data.error || "Không thể tải lịch bác sĩ.");
+      }
+      data.slots.forEach((slot) => {
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        const caption = document.createElement("span");
+        input.type = "radio";
+        input.name = "{{ form.appt_time.html_name|escapejs }}";
+        input.value = slot;
+        input.required = true;
+        input.checked = slot === previousTime;
+        caption.textContent = slot;
+        label.append(input, caption);
+        slots.append(label);
+      });
+      status.textContent = data.slots.length
+        ? `${data.slots.length} giờ còn trống · Mỗi lượt 30 phút`
+        : "Bác sĩ không có giờ trống ngày này. Hãy chọn ngày hoặc bác sĩ khác.";
+      updateSummary();
+    } catch {
+      if (requestId !== slotRequest) return;
+      status.textContent = "Chưa tải được giờ trống. Bạn có thể thử lại.";
+      retry.hidden = false;
+    }
+  }
+
+  function toggleInsuranceNumber() {
+    const needsInsuranceNumber = insurance.value === "insurance";
+    insuranceNumber.hidden = !needsInsuranceNumber;
+    document.getElementById("id_insurance_number").required = needsInsuranceNumber;
+  }
+
+  function showStep(step) {
+    const showHealth = step === "health";
+    healthStep.hidden = !showHealth;
+    scheduleStep.hidden = showHealth;
+    document.getElementById("booking-step-info").toggleAttribute("aria-current", showHealth);
+    document.getElementById("booking-step-time").toggleAttribute("aria-current", !showHealth);
+    document.getElementById(showHealth ? "booking-step-info" : "booking-step-time").setAttribute("aria-current", "step");
+    updateSummary();
+    document.getElementById(showHealth ? "booking-health-heading" : "booking-schedule-heading").focus();
+  }
+
+  document.getElementById("continue-to-schedule").addEventListener("click", () => {
+    const invalidField = healthFields.find((field) => !field.checkValidity());
+    if (invalidField) {
+      invalidField.reportValidity();
+      return;
+    }
+    showStep("schedule");
+  });
+  document.getElementById("back-to-health").addEventListener("click", () => showStep("health"));
+
+  department.addEventListener("change", () => {
+    filterChoices(service, originalServices, "Chọn dịch vụ");
+    filterChoices(doctor, originalDoctors, "Chọn bác sĩ");
+    loadSlots();
+  });
+  service.addEventListener("change", updateSummary);
+  doctor.addEventListener("change", () => loadSlots());
+  date.addEventListener("input", () => loadSlots());
+  slots.addEventListener("change", updateSummary);
+  retry.addEventListener("click", () => loadSlots());
+  insurance.addEventListener("change", toggleInsuranceNumber);
+  filterChoices(doctor, originalDoctors, "Chọn bác sĩ");
+  filterChoices(service, originalServices, "Chọn dịch vụ");
+  toggleInsuranceNumber();
+
+  const hasSubmittedSchedule = {{ form.is_bound|yesno:"true,false" }} && Boolean(
+    "{{ form.service.value|default:''|escapejs }}"
+    || "{{ form.department.value|default:''|escapejs }}"
+    || "{{ form.doctor.value|default:''|escapejs }}"
+  );
+  if (hasSubmittedSchedule && healthFields.every((field) => field.validity.valid)
+      && !healthStep.querySelector(".errorlist")) {
+    showStep("schedule");
+  }
+
+  const previousTime = "{{ form.appt_time.value|default:''|escapejs }}".slice(0, 5);
+  loadSlots(previousTime);
+})();
+</script>
+{% endblock %}

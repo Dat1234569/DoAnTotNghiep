@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} #{{ number }}</title>
+  <style>
+    body { font: 15px/1.5 system-ui, sans-serif; color: #182936; margin: 24px; }
+    main { max-width: 760px; margin: auto; }
+    header { text-align: center; border-bottom: 1px solid #9ca8b0; padding-bottom: 16px; }
+    h1 { margin: 10px 0 2px; font-size: 26px; }
+    h2 { font-size: 17px; margin-bottom: 4px; }
+    p { margin: 4px 0; overflow-wrap: anywhere; }
+    section { margin: 18px 0; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { padding: 8px; border: 1px solid #9ca8b0; text-align: left; overflow-wrap: anywhere; }
+    .amount { text-align: right; white-space: nowrap; }
+    button { font: inherit; padding: 8px 14px; cursor: pointer; }
+    .toolbar { margin-bottom: 18px; }
+    @media print {
+      @page { size: A4; margin: 15mm; }
+      body { margin: 0; color: #000; }
+      .toolbar { display: none; }
+      h2 { break-after: avoid; }
+      tr { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <div class="toolbar"><button type="button" onclick="window.print()">In / Lưu PDF</button></div>
+  <header>
+    <strong>Phòng khám Tai Mũi Họng An Tâm Đà Nẵng</strong>
+    <h1>{{ title }}</h1>
+    <p>Số {{ number }}</p>
+  </header>
+  <section aria-label="Thông tin lượt khám">
+    <p><strong>Bệnh nhân:</strong> {{ appointment.patient.full_name }}</p>
+    {% if appointment.patient.dob %}<p><strong>Ngày sinh:</strong> {{ appointment.patient.dob|date:"d/m/Y" }}</p>{% endif %}
+    <p><strong>Ngày khám:</strong> {{ appointment.appt_date|date:"d/m/Y" }} {{ appointment.appt_time|time:"H:i" }}</p>
+    <p><strong>Bác sĩ:</strong> {{ appointment.doctor.full_name|default:"—" }}</p>
+  </section>
+  {% if kind == "exam" %}
+    {% if appointment.department %}<p><strong>Khoa:</strong> {{ appointment.department.name }}</p>{% endif %}
+    <h2>Kết quả khám lâm sàng</h2>
+    <p>{{ appointment.exam_result|default:"—"|linebreaksbr }}</p>
+    <h2>Chẩn đoán</h2>
+    <p>{{ diagnosis|default:"—"|linebreaksbr }}</p>
+    <h2>Hướng xử trí</h2>
+    <p>{{ appointment.treatment|default:"—"|linebreaksbr }}</p>
+    <h2>Lời dặn và tái khám</h2>
+    <p>{{ appointment.doctor_note|default:"—"|linebreaksbr }}</p>
+  {% elif kind == "prescription" %}
+    <p><strong>Ngày kê:</strong> {{ prescription.created_at|date:"d/m/Y H:i" }}</p>
+    <p><strong>Chẩn đoán:</strong> {{ prescription.diagnosis|default:"—" }}</p>
+    <section aria-label="Danh sách thuốc">
+      <table>
+        <thead><tr><th scope="col">Thuốc</th><th scope="col">Số lượng</th><th scope="col">Liều dùng và cách dùng</th></tr></thead>
+        <tbody>
+        {% for medicine in medicines %}
+          <tr>
+            <td>{{ medicine.name|default:"—" }}</td>
+            <td>{{ medicine.quantity|default_if_none:"" }} {{ medicine.unit|default:"" }}</td>
+            <td>{% if medicine.directions %}{{ medicine.directions|linebreaksbr }}{% elif not medicine.quantity %}{{ medicine.dose|default:"—" }}{% else %}—{% endif %}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="3">Chưa có thông tin thuốc.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    <h2>Hướng dẫn sử dụng và lời dặn</h2>
+    <p>{{ prescription.note|default:"—"|linebreaksbr }}</p>
+  {% else %}
+    <p><strong>Hóa đơn:</strong> #{{ invoice.pk }}</p>
+    <p><strong>Thời điểm thu:</strong> {{ invoice.paid_at|date:"d/m/Y H:i"|default:"—" }}</p>
+    <p><strong>Phương thức:</strong> {{ invoice.get_payment_method_display }}</p>
+    <p><strong>Xác nhận bởi:</strong> {% if invoice.sepay_transaction_id %}SePay · Giao dịch #{{ invoice.sepay_transaction_id }}{% elif collector %}{{ collector.get_full_name|default:collector.username }}{% else %}—{% endif %}</p>
+    <section aria-label="Bảng kê thanh toán">
+      <table>
+        <thead><tr><th scope="col">Khoản thu</th><th scope="col" class="amount">Số tiền (VNĐ)</th></tr></thead>
+        <tbody>
+          <tr><td>{{ invoice.service.name|default:"Khám / dịch vụ" }}</td><td class="amount">{{ invoice.service_amount }}</td></tr>
+          <tr><td>Tiền thuốc</td><td class="amount">{{ invoice.medicine_amount }}</td></tr>
+          <tr><th scope="row">Tổng chi phí</th><td class="amount">{{ gross_amount }}</td></tr>
+          <tr><td>BHYT chi trả ({{ invoice.get_insurance_status_display }})</td><td class="amount">{{ invoice.insurance_covered_amount }}</td></tr>
+          <tr><th scope="row">Đã thu của bệnh nhân</th><td class="amount"><strong>{{ invoice.amount }}</strong></td></tr>
+        </tbody>
+      </table>
+    </section>
+  {% endif %}
+</main>
+</body>
+</html>

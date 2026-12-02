@@ -1,12 +1,13 @@
 import json
+import unicodedata
+import uuid
 
-from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 
-from app.decorators import role_required
-from app.models import Patient, Department, Doctor, Appointment
+from app.models import Department, Doctor, Service
 
+from .availability import clinic_availability
 from .models import ChatLog
 from .utils import (
     rule_based_reply,
@@ -105,12 +106,174 @@ def _detect_specialties(message):
     return specialties
 
 
+def _service_suggestions(specialties):
+    suggestions = []
+    for specialty in specialties:
+        department = Department.objects.filter(name__iexact=specialty).first()
+        if department is None:
+            continue
+
+        services = list(
+            Service.objects.filter(department=department).order_by("name")
+        )
+        general_service = next(
+            (service for service in services if "tổng quát" in service.name.lower()),
+            None,
+        )
+        suggestions.extend(
+            {
+                "id": service.pk,
+                "name": service.name,
+                "price": service.price or None,
+                "recommended": service.pk == general_service.pk if general_service else False,
+            }
+            for service in services
+        )
+    return suggestions
+
+
+def _is_booking_request(message):
+    text = " ".join(message.lower().split())
+    negative_phrases = (
+        "không muốn đặt lịch",
+        "không cần đặt lịch",
+        "chưa muốn đặt lịch",
+        "chưa cần đặt lịch",
+    )
+    if any(phrase in text for phrase in negative_phrases):
+        return False
+
+    booking_phrases = (
+        "đặt lịch",
+        "đặt khám",
+        "đăng ký khám",
+        "hẹn khám",
+        "muốn đi khám",
+        "cho tôi lịch khám",
+    )
+    return any(phrase in text for phrase in booking_phrases)
+
+
+def _normalize_clinic_text(value):
+    value = (value or "").strip().lower().replace("đ", "d")
+    value = unicodedata.normalize("NFD", value)
+    return " ".join(
+        "".join(char for char in value if unicodedata.category(char) != "Mn").split()
+    )
+
+
+def _clinic_information(message):
+    normalized_message = _normalize_clinic_text(message)
+    doctor_intent = any(term in normalized_message for term in (
+        "bac si", "doi ngu", "lich kham", "gio kham", "ai kham",
+    ))
+    comparison_intent = any(term in normalized_message for term in ("so sanh", "khac nhau"))
+    service_intent = any(term in normalized_message for term in (
+        "dich vu", "gia ", "gia?", "chi phi", "noi soi", "tong quat",
+    )) or (comparison_intent and not doctor_intent)
+    if not service_intent and not doctor_intent:
+        return None
+
+    information = []
+    replies = []
+    if service_intent:
+        services = list(
+            Service.objects.select_related("department")
+            .filter(department__isnull=False)
+            .order_by("department__name", "name")
+        )
+        matched_services = [
+            service for service in services
+            if _normalize_clinic_text(service.name) in normalized_message
+        ]
+        if not matched_services:
+            matched_services = [
+                service for service in services
+                if service.department
+                and _normalize_clinic_text(service.department.name) in normalized_message
+            ]
+        if not matched_services:
+            matched_services = services[:8]
+
+        if matched_services:
+            information.append({
+                "type": "service",
+                "items": [
+                    {
+                        "name": service.name,
+                        "department": service.department.name,
+                        "description": service.description or "Thông tin mô tả đang được cập nhật.",
+                        "price": service.price or None,
+                        "url": f"/dat-lich/?service={service.pk}",
+                        "action": "Đặt dịch vụ",
+                    }
+                    for service in matched_services[:8]
+                ],
+            })
+            replies.append(
+                "Mình tra được thông tin dịch vụ trong danh mục của phòng khám. "
+                "Bạn có thể so sánh chuyên khoa, mô tả và giá niêm yết bên dưới; "
+                "giá thực tế có thể cần xác nhận với phòng khám."
+            )
+        else:
+            replies.append("Hiện danh mục chưa có dữ liệu dịch vụ để mình so sánh.")
+
+    if doctor_intent:
+        doctors = list(
+            Doctor.objects.select_related("department").order_by("full_name")
+        )
+        matched_doctors = [
+            doctor for doctor in doctors
+            if _normalize_clinic_text(doctor.full_name) in normalized_message
+        ]
+        if not matched_doctors:
+            matched_doctors = [
+                doctor for doctor in doctors
+                if doctor.department
+                and _normalize_clinic_text(doctor.department.name) in normalized_message
+            ]
+        if not matched_doctors:
+            matched_doctors = doctors[:8]
+
+        if matched_doctors:
+            information.append({
+                "type": "doctor",
+                "items": [
+                    {
+                        "name": doctor.full_name,
+                        "department": (
+                            doctor.department.name
+                            if doctor.department_id else "Chuyên khoa chưa cập nhật"
+                        ),
+                        "work_days": doctor.work_days or "Lịch làm việc đang cập nhật",
+                        "work_hours": doctor.work_hours or "Giờ khám đang cập nhật",
+                        "url": "/bac-si/",
+                        "action": "Xem danh sách bác sĩ",
+                    }
+                    for doctor in matched_doctors[:8]
+                ],
+            })
+            replies.append(
+                "Thông tin bác sĩ và lịch làm việc dưới đây được lấy từ hồ sơ phòng khám. "
+                "Đây là lịch làm việc khai báo; giờ còn trống cần kiểm tra theo ngày trong form đặt lịch."
+            )
+        else:
+            replies.append("Hiện chưa có hồ sơ bác sĩ để mình tra cứu.")
+
+    return {
+        "reply": "\n\n".join(replies),
+        "clinicInfo": information,
+        "canBook": False,
+        "suggestions": [],
+        "serviceSuggestions": [],
+        "mode": "clinic-info",
+    }
+
+
 # =========================================================
 # CHAT MESSAGE
 # =========================================================
 
-@login_required
-@role_required("patient")
 @require_POST
 def chat_message(request):
 
@@ -137,11 +300,13 @@ def chat_message(request):
     # Lấy message
     # -----------------------------------------
 
-    message = (
-        data.get("message") or ""
-    ).strip()
+    raw_message = data.get("message")
+    history = data.get("history", [])
 
-    history = data.get("history") or []
+    if not isinstance(raw_message, str) or not isinstance(history, list):
+        return JsonResponse({"error": "Dữ liệu tin nhắn không hợp lệ."}, status=400)
+
+    message = raw_message.strip()
 
     if not message:
 
@@ -152,25 +317,65 @@ def chat_message(request):
             status=400,
         )
 
+    if len(message) > 1000:
+        return JsonResponse({"error": "Tin nhắn không được vượt quá 1000 ký tự."}, status=400)
+
+    if len(history) > 8 or any(
+        not isinstance(item, dict)
+        or item.get("role") not in ("user", "assistant")
+        or not isinstance(item.get("content"), str)
+        for item in history
+    ):
+        return JsonResponse({"error": "Lịch sử hội thoại không hợp lệ."}, status=400)
+
+    history = [{"role": item["role"], "content": item["content"][:1000]} for item in history]
+
     # -----------------------------------------
     # Session
     # -----------------------------------------
 
-    session_id = f"user-{request.user.id}"
+    session_id = request.session.get("chat_session_id")
+    if session_id is None:
+        session_id = f"guest-{uuid.uuid4()}"
+        request.session["chat_session_id"] = session_id
 
     # Lưu câu hỏi người dùng
-    _save_log(
-        session_id,
-        request.user,
-        "user",
-        message,
-    )
+    if request.user.is_authenticated:
+        _save_log(session_id, request.user, "user", message)
 
     # =====================================================
     # XÁC ĐỊNH CHUYÊN KHOA TỪ CÂU NGƯỜI DÙNG
     # =====================================================
 
+    availability = clinic_availability(_normalize_clinic_text(message), _normalize_clinic_text)
+    if availability is not None:
+        if request.user.is_authenticated:
+            _save_log(session_id, request.user, "bot", availability["reply"])
+        return JsonResponse(availability)
+
     detected_specialties = _detect_specialties(message)
+
+    if _is_booking_request(message):
+        reply = (
+            "Được, bạn có thể đặt lịch ngay tại form bên dưới. "
+            "Bạn không cần mô tả triệu chứng với chatbot trước; "
+            "nếu chưa rõ dịch vụ, hãy chọn khám tổng quát để bác sĩ tư vấn sau khi khám."
+        )
+        if request.user.is_authenticated:
+            _save_log(session_id, request.user, "bot", reply)
+        return JsonResponse({
+            "reply": reply,
+            "suggestions": detected_specialties,
+            "serviceSuggestions": _service_suggestions(detected_specialties),
+            "canBook": True,
+            "mode": "booking",
+        })
+
+    clinic_info = _clinic_information(message)
+    if clinic_info:
+        if request.user.is_authenticated:
+            _save_log(session_id, request.user, "bot", clinic_info["reply"])
+        return JsonResponse(clinic_info)
 
     # =====================================================
     # GỌI GEMINI
@@ -229,6 +434,7 @@ def chat_message(request):
         result = {
             "reply": ai_text,
             "suggestions": suggestions,
+            "serviceSuggestions": _service_suggestions(suggestions),
             "canBook": can_book,
             "mode": "ai",
         }
@@ -244,6 +450,7 @@ def chat_message(request):
         result = {
             "reply": rb["reply"],
             "suggestions": rb["suggestions"],
+            "serviceSuggestions": _service_suggestions(rb["suggestions"]),
             "canBook": rb["can_book"],
             "mode": "rule-based",
         }
@@ -252,12 +459,8 @@ def chat_message(request):
     # LƯU CÂU TRẢ LỜI BOT
     # =====================================================
 
-    _save_log(
-        session_id,
-        request.user,
-        "bot",
-        result["reply"],
-    )
+    if request.user.is_authenticated:
+        _save_log(session_id, request.user, "bot", result["reply"])
 
     # =====================================================
     # TRẢ JSON CHO FRONTEND
@@ -270,197 +473,12 @@ def chat_message(request):
 # BOOK APPOINTMENT
 # =========================================================
 
-@login_required
-@role_required("patient")
 @require_POST
-def chat_book(request):
-
-    # -----------------------------------------
-    # Đọc JSON
-    # -----------------------------------------
-
-    try:
-
-        data = json.loads(
-            request.body.decode("utf-8")
-        )
-
-    except json.JSONDecodeError:
-
-        return JsonResponse(
-            {
-                "error": "Dữ liệu không hợp lệ"
-            },
-            status=400,
-        )
-
-    # -----------------------------------------
-    # Lấy dữ liệu
-    # -----------------------------------------
-
-    specialty = (
-        data.get("specialty") or ""
-    ).strip()
-
-    appt_date = data.get(
-        "appt_date"
-    )
-
-    appt_time = data.get(
-        "appt_time"
-    )
-
-    symptom_note = (
-        data.get("symptom_note") or ""
-    ).strip()
-
-    # -----------------------------------------
-    # Kiểm tra ngày giờ
-    # -----------------------------------------
-
-    if not appt_date or not appt_time:
-
-        return JsonResponse(
-            {
-                "error": "Thiếu ngày/giờ khám"
-            },
-            status=400,
-        )
-
-    # -----------------------------------------
-    # Lấy bệnh nhân
-    # -----------------------------------------
-
-    patient = getattr(
-        request.user,
-        "patient_profile",
-        None,
-    )
-
-    if patient is None:
-
-        return JsonResponse(
-            {
-                "error": "Không tìm thấy hồ sơ bệnh nhân"
-            },
-            status=400,
-        )
-
-    # =====================================================
-    # TÌM KHOA
-    # =====================================================
-
-    department = None
-
-    if specialty:
-
-        department = (
-            Department.objects
-            .filter(name__iexact=specialty)
-            .first()
-        )
-
-    # =====================================================
-    # NẾU KHÔNG TÌM THẤY KHOA
-    # =====================================================
-
-    if specialty and department is None:
-
-        return JsonResponse(
-            {
-                "error": (
-                    f"Không tìm thấy chuyên khoa "
-                    f"'{specialty}' trong hệ thống."
-                )
-            },
-            status=400,
-        )
-
-    # =====================================================
-    # TÌM BÁC SĨ
-    # =====================================================
-
-    doctor = None
-
-    if department:
-
-        doctor = (
-            Doctor.objects
-            .filter(
-                department=department
-            )
-            .order_by("?")
-            .first()
-        )
-
-    # =====================================================
-    # TẠO LỊCH KHÁM
-    # =====================================================
-
-    appt = Appointment.objects.create(
-        patient=patient,
-
-        doctor=doctor,
-
-        department=department,
-
-        appt_date=appt_date,
-
-        appt_time=appt_time,
-
-        symptom_note=symptom_note,
-
-        source="Chatbot AI",
-
-        status="Chờ xác nhận",
-    )
-
-    # =====================================================
-    # LƯU LOG
-    # =====================================================
-
-    doctor_text = ""
-
-    if doctor:
-        doctor_text = (
-            f" Bác sĩ phụ trách: {doctor.full_name}."
-        )
-
-    success_message = (
-        f"Đã đặt lịch khám thành công vào "
-        f"{appt_date} lúc {appt_time}."
-        f"{doctor_text}"
-    )
-
-    _save_log(
-        f"user-{request.user.id}",
-        request.user,
-        "bot",
-        success_message,
-    )
-
-    # =====================================================
-    # RESPONSE
-    # =====================================================
-
+def chat_book(_request):
     return JsonResponse(
         {
-            "ok": True,
-
-            "appointment_id": appt.id,
-
-            "doctor_name": (
-                doctor.full_name
-                if doctor
-                else None
-            ),
-
-            "department": (
-                department.name
-                if department
-                else None
-            ),
-
-            "message": success_message,
-        }
+            "error": "Vui lòng hoàn tất form khai báo sức khỏe và đặt lịch trên website.",
+            "booking_url": "/dat-lich/",
+        },
+        status=409,
     )

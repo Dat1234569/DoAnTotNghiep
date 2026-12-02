@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+{% block extra_styles %}{% endblock %}
 <title>{% block title %}Phòng khám TMH An Tâm Đà Nẵng{% endblock %}</title>
 </head>
 <body>
@@ -27,10 +28,12 @@
     </div>
     <nav>
       <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"><span class="icon">◆</span> Tổng quan</a>
+      <a href="{% url 'notification_list' %}" class="{% if request.resolver_match.url_name == 'notification_list' %}active{% endif %}"><span class="icon">🔔</span> Thông báo{% if unread_notifications %} ({{ unread_notifications }}){% endif %}</a>
       <a href="{% url 'appointment_list' %}" class="{% if request.resolver_match.url_name == 'appointment_list' %}active{% endif %}"><span class="icon">🗓</span> Lịch khám</a>
       <a href="{% url 'patient_list' %}" class="{% if request.resolver_match.url_name == 'patient_list' %}active{% endif %}"><span class="icon">🧑</span> Bệnh nhân</a>
       {% if current_role == 'admin' or current_role == 'reception' %}
       <a href="{% url 'doctor_list' %}" class="{% if request.resolver_match.url_name == 'doctor_list' %}active{% endif %}"><span class="icon">⚕</span> Bác sĩ</a>
+      <a href="{% url 'doctor_schedule' %}" class="{% if request.resolver_match.url_name == 'doctor_schedule' %}active{% endif %}"><span class="icon">🕒</span> Lịch làm việc</a>
       {% endif %}
       {% if current_role == 'admin' %}
       <a href="{% url 'department_list' %}" class="{% if request.resolver_match.url_name == 'department_list' %}active{% endif %}"><span class="icon">🏷</span> Khoa khám</a>
@@ -48,6 +51,7 @@
       {% if current_role == 'admin' %}
       <a href="{% url 'staff_list' %}" class="{% if request.resolver_match.url_name == 'staff_list' %}active{% endif %}"><span class="icon">🔑</span> Tài khoản nhân viên</a>
       <a href="{% url 'reports' %}" class="{% if request.resolver_match.url_name == 'reports' %}active{% endif %}"><span class="icon">📊</span> Báo cáo thống kê</a>
+      <a href="{% url 'activity_log' %}" class="{% if request.resolver_match.url_name == 'activity_log' %}active{% endif %}"><span class="icon">🧾</span> Nhật ký hoạt động</a>
       {% endif %}
     </nav>
     <a href="{% url 'logout' %}" class="logout-btn"><span class="icon">↩</span> Đăng xuất</a>
@@ -71,6 +75,94 @@
   {% endif %}
   {% block full_content %}{% endblock %}
 {% endif %}
+
+{% if user.is_authenticated and current_role != 'patient' %}
+<script>
+(() => {
+  const sidebar = document.querySelector(".sidebar");
+  if (!sidebar) return;
+
+  const storageKey = "clinic-sidebar-scroll";
+  const savedScrollTop = sessionStorage.getItem(storageKey);
+  if (savedScrollTop !== null) {
+    sidebar.scrollTop = Number(savedScrollTop);
+  }
+
+  sidebar.addEventListener("scroll", () => {
+    sessionStorage.setItem(storageKey, String(sidebar.scrollTop));
+  }, { passive: true });
+
+  sidebar.querySelectorAll("a").forEach(link => {
+    link.addEventListener("click", () => {
+      sessionStorage.setItem(storageKey, String(sidebar.scrollTop));
+    });
+  });
+})();
+</script>
+{% endif %}
+
+<script>
+(() => {
+  const toIsoDate = (value) => {
+    const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim());
+    if (!match) return "";
+    const [, day, month, year] = match;
+    const parsedDate = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+    if (
+      parsedDate.getUTCFullYear() !== Number(year)
+      || parsedDate.getUTCMonth() !== Number(month) - 1
+      || parsedDate.getUTCDate() !== Number(day)
+    ) return "";
+    return `${year}-${month}-${day}`;
+  };
+
+  document.querySelectorAll("input.js-date-picker").forEach((textInput) => {
+    if (textInput.dataset.calendarReady) return;
+    textInput.dataset.calendarReady = "true";
+
+    const wrapper = document.createElement("span");
+    wrapper.className = "date-picker-control";
+    textInput.parentNode.insertBefore(wrapper, textInput);
+    wrapper.appendChild(textInput);
+
+    const picker = document.createElement("input");
+    picker.type = "date";
+    picker.tabIndex = -1;
+    picker.setAttribute("aria-hidden", "true");
+    picker.className = "date-picker-native";
+    wrapper.appendChild(picker);
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "date-picker-button";
+    button.setAttribute("aria-label", "Chọn ngày");
+    button.title = "Chọn ngày";
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v3M17 2v3M3.5 9h17M5 4.5h14A1.5 1.5 0 0 1 20.5 6v14A1.5 1.5 0 0 1 19 21.5H5A1.5 1.5 0 0 1 3.5 20V6A1.5 1.5 0 0 1 5 4.5Z"/></svg>';
+    wrapper.appendChild(button);
+
+    const syncPickerFromText = () => {
+      picker.value = toIsoDate(textInput.value);
+    };
+    textInput.addEventListener("input", syncPickerFromText);
+    button.addEventListener("click", () => {
+      syncPickerFromText();
+      if (typeof picker.showPicker === "function") {
+        picker.showPicker();
+      } else {
+        picker.focus();
+        picker.click();
+      }
+    });
+    picker.addEventListener("change", () => {
+      if (!picker.value) return;
+      const [year, month, day] = picker.value.split("-");
+      textInput.value = `${day}/${month}/${year}`;
+      textInput.dispatchEvent(new Event("input", { bubbles: true }));
+      textInput.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  });
+})();
+</script>
 
 {% block extra_js %}{% endblock %}
 </body>

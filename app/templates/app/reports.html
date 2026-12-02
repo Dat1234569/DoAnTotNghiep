@@ -11,6 +11,55 @@
 </div>
 
 <div class="panel">
+  <div class="panel-header"><h2>Báo cáo theo khoảng ngày</h2></div>
+  <form method="get" class="form-grid">
+    <div class="form-field"><label for="report-start">Từ ngày</label><input id="report-start" type="text" name="start_date" class="js-date-picker" value="{{ start_date }}" placeholder="dd/mm/yyyy" inputmode="numeric" pattern="\d{2}/\d{2}/\d{4}" maxlength="10" required></div>
+    <div class="form-field"><label for="report-end">Đến ngày</label><input id="report-end" type="text" name="end_date" class="js-date-picker" value="{{ end_date }}" placeholder="dd/mm/yyyy" inputmode="numeric" pattern="\d{2}/\d{2}/\d{4}" maxlength="10" required></div>
+    <div class="form-field" style="align-self:end;"><button class="btn btn-primary" type="submit">Lọc báo cáo</button></div>
+  </form>
+</div>
+
+<div class="stat-row">
+  <div class="stat-card"><div class="value">{{ period_summary.appointments }}</div><div class="label">Lượt đặt lịch trong kỳ</div></div>
+  <div class="stat-card"><div class="value">{{ period_summary.completed }}</div><div class="label">Lượt hoàn thành</div></div>
+  <div class="stat-card"><div class="value">{{ period_summary.cancelled }}</div><div class="label">Lượt đã hủy</div></div>
+  <div class="stat-card accent"><div class="value">{{ period_summary.paid_revenue }} đ</div><div class="label">Doanh thu đã thanh toán</div></div>
+  <div class="stat-card"><div class="value">{{ period_summary.unpaid_invoices }}</div><div class="label">Hóa đơn chưa thanh toán</div></div>
+</div>
+
+<div class="panel">
+  <div class="panel-header"><h2>Trạng thái lịch trong kỳ</h2></div>
+  <table>
+    <thead><tr><th>Trạng thái</th><th>Số lượt</th></tr></thead>
+    <tbody>{% for row in appointments_by_status %}<tr><td>{{ row.status }}</td><td>{{ row.total }}</td></tr>{% empty %}<tr><td colspan="2" class="empty-state">Không có lịch trong khoảng ngày này.</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+
+<div class="panel">
+  <div class="panel-header"><h2>Dịch vụ được đặt trong kỳ</h2></div>
+  <table>
+    <thead><tr><th>Dịch vụ</th><th>Số lượt</th></tr></thead>
+    <tbody>{% for row in services_by_usage %}<tr><td>{{ row.service__name }}</td><td>{{ row.total }}</td></tr>{% empty %}<tr><td colspan="2" class="empty-state">Chưa có dữ liệu dịch vụ.</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+
+<div class="panel">
+  <div class="panel-header"><h2>Số lượt theo bác sĩ trong kỳ</h2></div>
+  <table>
+    <thead><tr><th>Bác sĩ</th><th>Số lượt</th></tr></thead>
+    <tbody>{% for row in doctor_workload %}<tr><td>{{ row.doctor__full_name }}</td><td>{{ row.total }}</td></tr>{% empty %}<tr><td colspan="2" class="empty-state">Chưa có dữ liệu bác sĩ.</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+
+<div class="panel">
+  <div class="panel-header"><h2>Thuốc sắp hết (tồn kho ≤ 5)</h2></div>
+  <table>
+    <thead><tr><th>Thuốc</th><th>Tồn kho</th><th>Đơn vị</th></tr></thead>
+    <tbody>{% for medicine in low_stock_medicines %}<tr><td>{{ medicine.name }}</td><td>{{ medicine.quantity }}</td><td>{{ medicine.unit|default:"-" }}</td></tr>{% empty %}<tr><td colspan="3" class="empty-state">Không có thuốc nào dưới ngưỡng cảnh báo.</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+
+<div class="panel">
   <div class="panel-header"><h2>Số lượt khám theo tháng</h2></div>
   <div id="visitsChart" class="report-chart" role="img" aria-label="Biểu đồ số lượt khám theo tháng"></div>
 </div>

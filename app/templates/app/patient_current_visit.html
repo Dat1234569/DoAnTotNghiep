@@ -1,0 +1,138 @@
+{% load static %}
+{% if today_appointments %}
+<h3 class="visit-heading">Lượt khám hôm nay</h3>
+{% for visit in today_appointments %}
+<article class="visit-card">
+    <header class="visit-card-head">
+        <div>
+            <h4>{{ visit.service.name|default:"Lịch khám" }}</h4>
+            <p>{{ visit.appt_date|date:"d/m/Y" }} · {{ visit.appt_time|time:"H:i" }}{% if visit.department %} · Khoa {{ visit.department.name }}{% endif %}</p>
+        </div>
+        {% include "app/patient_visit_status.html" with status=visit.status only %}
+    </header>
+
+    {% if visit.status != "Đã hủy" and visit.status != "Không đến" %}
+    <ol class="visit-progress" aria-label="Tiến độ lượt khám">
+        <li>
+            <strong>Xác nhận lịch</strong>
+            {% if visit.status == "Chờ xác nhận" %}<span class="visit-wait">Chưa xác nhận</span>
+            {% else %}<span class="visit-complete">Đã xác nhận</span>{% endif %}
+        </li>
+        <li>
+            <strong>Khám bệnh</strong>
+            {% if visit.has_exam_result %}<span class="visit-complete">Đã khám</span>
+            {% elif visit.status == "Đang khám" %}<span class="visit-wait">Đang khám</span>
+            {% else %}<span>Chưa khám</span>{% endif %}
+        </li>
+        <li>
+            <strong>Thanh toán</strong>
+            {% if visit.has_unpaid_invoice %}<a href="#can-thanh-toan" class="visit-wait">Chưa thanh toán</a>
+            {% elif visit.has_paid_invoice %}<span class="visit-complete">Đã thanh toán</span>
+            {% else %}<span>Chưa có hóa đơn</span>{% endif %}
+        </li>
+    </ol>
+    {% endif %}
+
+    <dl class="visit-details">
+        <div>
+            <dt>Bác sĩ phụ trách</dt>
+            <dd>{{ visit.doctor.full_name|default:"Chưa phân công" }}</dd>
+            {% if visit.doctor.phone %}<dd><a href="tel:{{ visit.doctor.phone }}">{{ visit.doctor.phone }}</a></dd>{% endif %}
+            {% if visit.doctor.email %}<dd><a href="mailto:{{ visit.doctor.email }}">{{ visit.doctor.email }}</a></dd>{% endif %}
+        </div>
+        <div>
+            <dt>Hình thức khám</dt>
+            <dd>{% if visit.has_insurance %}Có sử dụng BHYT{% else %}Tự chi trả{% endif %}</dd>
+            <dt>Mã lịch</dt>
+            <dd class="visit-reference">{{ visit.booking_code }}</dd>
+        </div>
+    </dl>
+    {% if visit.symptom_note or visit.allergies_at_booking or visit.medical_history_at_booking or visit.current_medications %}
+    <details class="visit-disclosure">
+        <summary>Thông tin đã khai báo khi đặt lịch</summary>
+        <dl class="visit-details">
+            {% if visit.symptom_note %}<div><dt>Triệu chứng</dt><dd>{{ visit.symptom_note|linebreaksbr }}</dd></div>{% endif %}
+            {% if visit.allergies_at_booking %}<div><dt>Dị ứng</dt><dd>{{ visit.allergies_at_booking|linebreaksbr }}</dd></div>{% endif %}
+            {% if visit.medical_history_at_booking %}<div><dt>Tiền sử</dt><dd>{{ visit.medical_history_at_booking|linebreaksbr }}</dd></div>{% endif %}
+            {% if visit.current_medications %}<div><dt>Thuốc đang dùng</dt><dd>{{ visit.current_medications|linebreaksbr }}</dd></div>{% endif %}
+        </dl>
+    </details>
+    {% endif %}
+
+    {% if visit.has_exam_result %}
+    <section class="visit-part">
+        <div class="visit-part-head">
+            <h5>Kết quả khám</h5>
+            <a class="btn btn-outline btn-sm" href="{% url 'exam_print' visit.pk %}">In kết quả khám</a>
+        </div>
+        <dl class="visit-details">
+            {% if visit.exam_result %}<div><dt>Kết quả lâm sàng</dt><dd>{{ visit.exam_result|linebreaksbr }}</dd></div>{% endif %}
+            {% if visit.diagnosis %}<div><dt>Chẩn đoán</dt><dd>{{ visit.diagnosis|linebreaksbr }}</dd></div>{% endif %}
+            {% if visit.treatment %}<div><dt>Hướng điều trị</dt><dd>{{ visit.treatment|linebreaksbr }}</dd></div>{% endif %}
+            {% if visit.doctor_note %}<div><dt>Lời dặn và hẹn tái khám</dt><dd>{{ visit.doctor_note|linebreaksbr }}</dd></div>{% endif %}
+        </dl>
+    </section>
+    {% endif %}
+    {% for item in visit.prescription_details %}
+    <section class="visit-part">
+        <div class="visit-part-head">
+            <h5>Đơn thuốc #{{ item.obj.pk }}</h5>
+            <a class="btn btn-outline btn-sm" href="{% url 'prescription_print' item.obj.pk %}">In đơn thuốc</a>
+        </div>
+        {% if item.meds %}
+        <ul class="visit-medicines">
+            {% for medicine in item.meds %}
+            <li><strong>{{ medicine.name }}</strong>{% if medicine.quantity %} · {{ medicine.quantity }} {{ medicine.unit|default:"" }}{% endif %}{% if medicine.directions %}<br>{{ medicine.directions|linebreaksbr }}{% endif %}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        {% if item.obj.note %}<p>{{ item.obj.note|linebreaksbr }}</p>{% endif %}
+    </section>
+    {% endfor %}
+</article>
+{% endfor %}
+{% endif %}
+
+<h3 id="can-thanh-toan" class="visit-heading">Cần thanh toán</h3>
+{% for invoice in unpaid_invoices %}
+<article class="visit-card">
+    <header class="visit-card-head">
+        <div>
+            <h4>Hóa đơn #{{ invoice.pk }}</h4>
+            <p>{{ invoice.appointment.appt_date|date:"d/m/Y" }} · {{ invoice.appointment.appt_time|time:"H:i" }}{% if invoice.service %} · {{ invoice.service.name }}{% endif %}</p>
+        </div>
+        <span class="patient-badge pending">Chưa thanh toán</span>
+    </header>
+    <div class="visit-payment">
+        <dl class="visit-costs">
+            <div><dt>Tiền khám / dịch vụ</dt><dd>{{ invoice.service_amount|floatformat:"0g" }} đ</dd></div>
+            <div><dt>Tiền thuốc</dt><dd>{{ invoice.medicine_amount|floatformat:"0g" }} đ</dd></div>
+            {% if invoice.appointment.has_insurance %}
+            <div><dt>BHYT</dt><dd>{% if invoice.insurance_status == "verified" %}−{{ invoice.insurance_covered_amount|floatformat:"0g" }} đ{% else %}{{ invoice.get_insurance_status_display }}{% endif %}</dd></div>
+            {% endif %}
+            <div class="visit-total"><dt>Số tiền phải trả</dt><dd>{{ invoice.amount|floatformat:"0g" }} đ</dd></div>
+        </dl>
+        <div class="visit-method">
+            {% if invoice.payment_method == "qr" %}
+            <h5>Chuyển khoản qua QR</h5>
+            {% if invoice.payment_qr_url %}
+            <img src="{{ invoice.payment_qr_url }}" alt="Mã QR thanh toán cho hóa đơn {{ invoice.pk }}" width="156" loading="lazy" referrerpolicy="no-referrer">
+            <p>Nội dung chuyển khoản <strong>{{ invoice.payment_code }}</strong></p>
+            <p>Chuyển đúng số tiền và nội dung. Tải lại trang sau khi chuyển khoản để xem trạng thái.</p>
+            {% elif invoice.amount > 0 %}
+            <img src="{% static 'images/qr-thanh-toan.png' %}" alt="Mã QR thanh toán của phòng khám" width="156" loading="lazy">
+            <p>Quét mã bằng ứng dụng ngân hàng và chuyển đúng số tiền. Lễ tân sẽ cập nhật trạng thái sau khi đối soát.</p>
+            <a href="{% static 'images/qr-thanh-toan.png' %}" download>Tải mã QR</a>
+            {% else %}
+            <p>Không có khoản cần chuyển. Hãy liên hệ lễ tân để hoàn tất hóa đơn.</p>
+            {% endif %}
+            {% else %}
+            <h5>Tiền mặt tại quầy</h5>
+            <p>Thanh toán số tiền trên tại quầy lễ tân. Lễ tân sẽ xác nhận sau khi nhận tiền.</p>
+            {% endif %}
+        </div>
+    </div>
+</article>
+{% empty %}
+<p class="visit-empty">Bạn không có hóa đơn cần thanh toán.</p>
+{% endfor %}

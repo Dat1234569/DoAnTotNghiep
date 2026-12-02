@@ -13,8 +13,10 @@
   <div class="stat-card accent"><div class="value">{{ pending_appts }}</div><div class="label">Chờ xác nhận</div></div>
   <div class="stat-card"><div class="value">{{ total_patients }}</div><div class="label">Tổng số bệnh nhân</div></div>
   <div class="stat-card"><div class="value">{{ total_doctors }}</div><div class="label">Bác sĩ đang hoạt động</div></div>
+  {% if current_role == "admin" or current_role == "reception" %}
   <div class="stat-card accent"><div class="value">{{ revenue_month }} đ</div><div class="label">Doanh thu tháng này</div></div>
-  <div class="stat-card"><div class="value">{{ chatbot_bookings }}</div><div class="label">Lịch đặt qua Chatbot AI</div></div>
+  {% endif %}
+  <div class="stat-card"><div class="value">{{ online_bookings }}</div><div class="label">Lịch đặt online</div></div>
 </div>
 
 <div class="panel">
@@ -33,6 +35,26 @@
       </tr>
       {% empty %}
       <tr><td colspan="6" class="empty-state">Chưa có lịch khám nào sắp tới.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel">
+  <div class="panel-header"><h2>Nhắc lịch trong hôm nay và ngày mai</h2></div>
+  <table>
+    <thead><tr><th>Bệnh nhân</th><th>Ngày</th><th>Giờ</th><th>Bác sĩ</th><th>Trạng thái</th></tr></thead>
+    <tbody>
+      {% for a in due_soon %}
+      <tr>
+        <td>{{ a.patient.full_name }}</td>
+        <td>{{ a.appt_date|date:"d/m/Y" }}</td>
+        <td>{{ a.appt_time|time:"H:i" }}</td>
+        <td>{{ a.doctor.full_name|default:"Chưa phân công" }}</td>
+        <td>{{ a.status }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="empty-state">Không có lịch đã xác nhận trong hôm nay và ngày mai.</td></tr>
       {% endfor %}
     </tbody>
   </table>

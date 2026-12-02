@@ -48,7 +48,7 @@
       {% csrf_token %}
       <div class="form-grid">
         <div class="form-field"><label>Họ và tên *</label><input name="full_name" required /></div>
-        <div class="form-field"><label>Ngày sinh</label><input type="text" name="dob" placeholder="dd/mm/yyyy" inputmode="numeric" /></div>
+        <div class="form-field"><label>Ngày sinh</label><input type="text" name="dob" class="js-date-picker" placeholder="dd/mm/yyyy" inputmode="numeric" pattern="\d{2}/\d{2}/\d{4}" maxlength="10" /></div>
         <div class="form-field"><label>Giới tính</label>
           <select name="gender"><option>Nam</option><option>Nữ</option><option>Khác</option></select>
         </div>
@@ -73,7 +73,7 @@
       {% csrf_token %}
       <div class="form-grid">
         <div class="form-field"><label>Họ và tên *</label><input name="full_name" id="e_full_name" required /></div>
-        <div class="form-field"><label>Ngày sinh</label><input type="text" name="dob" id="e_dob" placeholder="dd/mm/yyyy" inputmode="numeric" /></div>
+        <div class="form-field"><label>Ngày sinh</label><input type="text" name="dob" id="e_dob" class="js-date-picker" placeholder="dd/mm/yyyy" inputmode="numeric" pattern="\d{2}/\d{2}/\d{4}" maxlength="10" /></div>
         <div class="form-field"><label>Giới tính</label>
           <select name="gender" id="e_gender"><option>Nam</option><option>Nữ</option><option>Khác</option></select>
         </div>

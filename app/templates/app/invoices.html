@@ -7,25 +7,52 @@
   <button class="btn btn-primary" onclick="openModal('addInvModal')">+ Tạo hóa đơn</button>
 </div>
 
-<div class="panel">
-  <table>
-    <thead><tr><th>Bệnh nhân</th><th>Ngày khám</th><th>Bác sĩ</th><th>Số tiền</th><th>Thanh toán</th><th>Trạng thái</th><th></th></tr></thead>
+<div class="panel appointment-panel">
+  <div class="panel-header"><h2>Danh sách hóa đơn</h2></div>
+  <div class="appointment-table-scroll" role="region" aria-label="Danh sách hóa đơn" tabindex="0">
+  <table class="appointment-table invoice-table">
+    <thead><tr><th scope="col">Hóa đơn và lượt khám</th><th scope="col">BHYT</th><th scope="col">Số tiền bệnh nhân trả</th><th scope="col">Phương thức</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
     <tbody>
       {% for i in invoices %}
       <tr>
-        <td><b>{{ i.appointment.patient.full_name }}</b></td>
-        <td>{{ i.appointment.appt_date|date:"d/m/Y" }}</td>
-        <td>{{ i.appointment.doctor.full_name|default:"-" }}</td>
-        <td>{{ i.amount }} đ</td>
-        <td>{% if i.payment_method == "qr" %}Chuyển khoản QR{% else %}Tiền mặt{% endif %}</td>
-        <td><span class="badge {% if i.status == 'Đã thanh toán' %}confirmed{% else %}pending{% endif %}">{{ i.status }}</span></td>
+        <td><strong>{{ i.appointment.patient.full_name }}</strong>
+          <span class="appointment-meta">#{{ i.pk }} · {{ i.appointment.appt_date|date:"d/m/Y" }} {{ i.appointment.appt_time|time:"H:i" }}</span>
+          <span class="appointment-meta">{{ i.appointment.doctor.full_name|default:"Chưa phân công" }}</span>
+        </td>
+        <td>
+          {% if i.appointment.has_insurance %}
+            {% if i.insurance_status == "verified" %}
+              Đã xác minh hợp lệ<br><span class="muted">BHYT chi: {{ i.insurance_covered_amount }} đ</span>
+            {% elif i.insurance_status == "invalid" %}
+              Thẻ không hợp lệ
+            {% else %}
+              Chờ xác minh
+            {% endif %}
+          {% else %}
+            Không sử dụng
+          {% endif %}
+        </td>
+        <td>
+          <strong class="invoice-amount">{{ i.amount|floatformat:"0g" }} đ</strong>
+          {% if i.service %}<span class="appointment-meta">{{ i.service.name }}</span>{% endif %}
+          <details class="appointment-details">
+            <summary>Chi tiết chi phí</summary>
+            <p>Tổng: {{ i.service_amount|add:i.medicine_amount }} đ · Khám: {{ i.service_amount }} đ · Thuốc: {{ i.medicine_amount }} đ · BHYT: −{{ i.insurance_covered_amount }} đ</p>
+          </details>
+        </td>
+        <td>{% if i.payment_method == "qr" %}Chuyển khoản QR{% else %}Tiền mặt{% endif %}
+            {% if i.payment_qr_url %}<div><a href="{{ i.payment_qr_url }}" target="_blank" rel="noopener noreferrer">Mở QR · {{ i.payment_code }}</a></div>{% endif %}
+        </td>
+        <td><span class="badge {% if i.status == 'Đã thanh toán' %}done{% else %}pending{% endif %}">{{ i.status }}</span></td>
         <td class="text-right">
-          <div class="gap-8" style="justify-content:flex-end;">
+          <div class="appointment-actions">
             {% if i.status != "Đã thanh toán" %}
             <form method="post" action="{% url 'invoice_mark_paid' i.id %}" style="display:inline;">
               {% csrf_token %}
-              <button class="btn btn-outline btn-sm" type="submit">Xác nhận đã nhận tiền</button>
+              <button class="btn btn-primary btn-sm" type="submit">Xác nhận đã nhận tiền</button>
             </form>
+            {% else %}
+            <a class="btn btn-primary btn-sm" href="{% url 'receipt_print' i.pk %}">In phiếu thu</a>
             {% endif %}
             {% if current_role == 'admin' %}
             <a class="btn btn-danger btn-sm" href="{% url 'invoice_delete' i.id %}" onclick="return confirm('Xóa hóa đơn này?')">Xóa</a>
@@ -34,10 +61,11 @@
         </td>
       </tr>
       {% empty %}
-      <tr><td colspan="7" class="empty-state">Chưa có hóa đơn nào.</td></tr>
+      <tr><td colspan="6" class="empty-state">Chưa có hóa đơn nào.</td></tr>
       {% endfor %}
     </tbody>
   </table>
+  </div>
 </div>
 
 <div class="modal-overlay" id="addInvModal" style="display:none;">
@@ -48,18 +76,57 @@
       <div class="form-field">
         <label>Chọn lượt khám *</label>
         <select name="appointment" required>
-          {% for a in appointments %}<option value="{{ a.id }}">{{ a.patient.full_name }} — {{ a.appt_date|date:"d/m/Y" }} {{ a.appt_time|time:"H:i" }}</option>{% endfor %}
+          {% for item in appointment_options %}<option value="{{ item.appointment.id }}" data-medicine-total="{{ item.medicine_amount }}" data-service-id="{{ item.appointment.service_id|default:'' }}" data-has-insurance="{% if item.appointment.has_insurance %}true{% else %}false{% endif %}" data-insurance-number="{{ item.appointment.insurance_number }}">{{ item.appointment.patient.full_name }} — {{ item.appointment.appt_date|date:"d/m/Y" }} {{ item.appointment.appt_time|time:"H:i" }}{% if item.appointment.service %} — {{ item.appointment.service.name }}{% endif %} (thuốc chưa tính: {{ item.medicine_amount }} đ){% if item.appointment.has_insurance %} — có BHYT{% endif %}</option>{% endfor %}
         </select>
       </div>
       <div class="form-field">
         <label>Dịch vụ (tùy chọn — tự điền giá)</label>
         <select id="inv_service" onchange="fillPrice(this)">
           <option value="">— Không chọn (nhập tay số tiền) —</option>
-          {% for s in services %}<option value="{{ s.id }}" data-price="{{ s.price }}">{{ s.name }} — {{ s.price }} đ</option>{% endfor %}
+          {% for s in services %}<option value="{{ s.id }}" data-price="{{ s.price }}">{{ s.name }} — {% if s.price %}{{ s.price }} đ{% else %}giá chưa cập nhật{% endif %}</option>{% endfor %}
         </select>
         <input type="hidden" name="service" id="inv_service_hidden" />
       </div>
-      <div class="form-field"><label>Số tiền (VNĐ) *</label><input type="number" name="amount" id="inv_amount" placeholder="200000" required /></div>
+      <div class="form-field"><label>Chi phí khám/dịch vụ (VNĐ) *</label><input type="number" name="amount" id="inv_amount" placeholder="200000" min="0" required /></div>
+      <div class="panel" style="padding:12px;margin:12px 0;">
+        <div>Tiền thuốc chưa tính hóa đơn: <strong id="inv_medicine_amount">0 đ</strong></div>
+        <div>Tổng chi phí: <strong id="inv_gross_amount">0 đ</strong></div>
+        <div>BHYT chi trả: <strong id="inv_covered_amount">0 đ</strong></div>
+        <div>Bệnh nhân cần thanh toán: <strong id="inv_total_amount">0 đ</strong></div>
+      </div>
+      <div id="inv_add_insurance_field" hidden>
+        <label for="inv_add_insurance">
+          <input type="checkbox" id="inv_add_insurance">
+          Bổ sung BHYT tại quầy
+        </label>
+      </div>
+      <section id="insurance-verification-fields" class="panel" style="padding:12px;margin:12px 0;" hidden>
+        <h4 style="margin-top:0;">Xác minh BHYT</h4>
+        <p>Đối chiếu mã thẻ trên hệ thống/đầu mối BHYT chính thức trước khi ghi nhận kết quả. Phần mềm không tự kết nối để xác thực thẻ.</p>
+        <p>Thông tin lượt khám: <strong id="inv_insurance_number">—</strong></p>
+        <div id="inv_insurance_card_field" hidden>
+          <div class="form-field">
+          <label for="inv_insurance_card_number">Mã thẻ BHYT bổ sung</label>
+          <input type="text" name="insurance_card_number" id="inv_insurance_card_number" maxlength="50">
+          <small>Điền mã nếu bệnh nhân xuất trình thẻ tại quầy.</small>
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="inv_insurance_status">Kết quả xác minh *</label>
+          <select name="insurance_status" id="inv_insurance_status" required>
+            {% for value, label in form.fields.insurance_status.choices %}
+            <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div id="insurance-covered-field" hidden>
+          <div class="form-field">
+          <label for="inv_insurance_covered_amount">Số tiền BHYT xác nhận chi trả (VNĐ)</label>
+          <input type="number" name="insurance_covered_amount" id="inv_insurance_covered_amount" min="0" value="0">
+          <small>Chỉ nhập số tiền đã được xác nhận cho đúng lượt khám; không tự ước tính theo tỷ lệ.</small>
+          </div>
+        </div>
+      </section>
       <input type="hidden" name="status" value="Chưa thanh toán">
       <div class="form-field">
         <label>Phương thức thanh toán *</label>
@@ -70,6 +137,9 @@
       </div>
       <div id="qr-payment-info" class="form-field" style="display:none; min-width:0; max-width:100%; overflow-wrap:anywhere;">
         <p><strong>Thanh toán QR</strong></p>
+        {% if sepay_enabled %}
+        <p>Sau khi lưu hóa đơn, dùng mã QR riêng của hóa đơn để SePay đối chiếu giao dịch.</p>
+        {% else %}
         <p>Quét mã dưới đây để chuyển khoản thanh toán:</p>
         <img
           class="invoice-qr-code"
@@ -80,6 +150,7 @@
           style="display:block; width:min(220px, 100%); max-width:100%; height:auto; max-height:32vh; object-fit:contain; box-sizing:border-box; margin:0 auto 10px;"
         />
         <p>Hóa đơn sẽ ở trạng thái “Chưa thanh toán” cho đến khi lễ tân kiểm tra giao dịch và xác nhận đã nhận tiền.</p>
+        {% endif %}
       </div>
       <div class="form-actions">
         <button type="submit" class="btn btn-primary">Lưu</button>
@@ -93,16 +164,89 @@
 <script>
 function openModal(id) { document.getElementById(id).style.display = "flex"; }
 function closeModal(id) { document.getElementById(id).style.display = "none"; }
+function updateInvoiceTotal() {
+  const appointment = document.querySelector('#addInvModal select[name="appointment"]');
+  const medicineAmount = Number(appointment.selectedOptions[0]?.dataset.medicineTotal) || 0;
+  const serviceAmount = Number(document.getElementById("inv_amount").value) || 0;
+  const insuranceStatus = document.getElementById("inv_insurance_status");
+  const coverageField = document.getElementById("inv_insurance_covered_amount");
+  const insuranceCoveredAmount = insuranceStatus.value === "verified"
+    ? Number(coverageField.value) || 0
+    : 0;
+  const grossAmount = medicineAmount + serviceAmount;
+  document.getElementById("inv_medicine_amount").textContent = `${medicineAmount.toLocaleString("vi-VN")} đ`;
+  document.getElementById("inv_gross_amount").textContent = `${grossAmount.toLocaleString("vi-VN")} đ`;
+  document.getElementById("inv_covered_amount").textContent = `${insuranceCoveredAmount.toLocaleString("vi-VN")} đ`;
+  document.getElementById("inv_total_amount").textContent =
+    `${Math.max(0, grossAmount - insuranceCoveredAmount).toLocaleString("vi-VN")} đ`;
+}
+function updateInsuranceVerification(reset = false) {
+  const appointment = document.querySelector('#addInvModal select[name="appointment"]');
+  const selected = appointment.selectedOptions[0];
+  const status = document.getElementById("inv_insurance_status");
+  const coverage = document.getElementById("inv_insurance_covered_amount");
+  const card = document.getElementById("inv_insurance_card_number");
+  const addInsurance = document.getElementById("inv_add_insurance");
+  const canAddInsurance = Boolean(selected?.value) && selected.dataset.hasInsurance !== "true";
+  if (reset || !canAddInsurance) addInsurance.checked = false;
+  document.getElementById("inv_add_insurance_field").hidden = !canAddInsurance;
+  const isInsured = selected?.dataset.hasInsurance === "true";
+  const usesInsurance = isInsured || addInsurance.checked;
+  const savedCard = selected?.dataset.insuranceNumber || "";
+  document.getElementById("insurance-verification-fields").hidden = !usesInsurance;
+  document.getElementById("inv_insurance_number").textContent =
+    savedCard || (isInsured ? "Đã khai báo BHYT, chưa có mã thẻ" : "Chưa khai báo BHYT");
+  document.getElementById("inv_insurance_card_field").hidden = !usesInsurance || Boolean(savedCard);
+  card.disabled = !usesInsurance || Boolean(savedCard);
+  card.required = addInsurance.checked && !card.disabled;
+  if (reset || !usesInsurance) {
+    card.value = "";
+    coverage.value = "0";
+    status.value = usesInsurance ? "pending" : "not_applicable";
+  }
+  status.options[0].disabled = usesInsurance;
+  status.disabled = !usesInsurance;
+  if (usesInsurance && status.value === "not_applicable") {
+    status.value = "pending";
+  }
+  coverage.disabled = !usesInsurance || status.value !== "verified";
+  document.getElementById("insurance-covered-field").hidden = coverage.disabled;
+  updateInvoiceTotal();
+}
+function updateAppointmentService() {
+  const appointment = document.querySelector('#addInvModal select[name="appointment"]');
+  const serviceId = appointment.selectedOptions[0]?.dataset.serviceId;
+  const serviceSelect = document.getElementById("inv_service");
+  serviceSelect.value = serviceId || "";
+  if (serviceId) {
+    fillPrice(serviceSelect);
+  } else {
+    document.getElementById("inv_service_hidden").value = "";
+    document.getElementById("inv_amount").value = "";
+    updateInvoiceTotal();
+  }
+}
 function fillPrice(sel) {
   const opt = sel.options[sel.selectedIndex];
   document.getElementById("inv_service_hidden").value = sel.value;
   if (sel.value) document.getElementById("inv_amount").value = opt.dataset.price;
+  updateInvoiceTotal();
 }
 function toggleQrInfo() {
   const method = document.getElementById("inv_payment_method");
   const info = document.getElementById("qr-payment-info");
   if (method && info) info.style.display = method.value === "qr" ? "block" : "none";
 }
+document.querySelector('#addInvModal select[name="appointment"]').addEventListener("change", () => {
+  updateInsuranceVerification(true);
+  updateAppointmentService();
+});
+document.getElementById("inv_amount").addEventListener("input", updateInvoiceTotal);
+document.getElementById("inv_add_insurance").addEventListener("change", () => updateInsuranceVerification());
+document.getElementById("inv_insurance_status").addEventListener("change", () => updateInsuranceVerification());
+document.getElementById("inv_insurance_covered_amount").addEventListener("input", updateInvoiceTotal);
+updateInsuranceVerification(true);
+updateAppointmentService();
 </script>
 {% endblock %}
 {% endblock %}

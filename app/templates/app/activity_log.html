@@ -1,0 +1,34 @@
+{% extends "app/base.html" %}
+{% block title %}Nhật ký hoạt động — Phòng khám An Tâm{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div><h1 class="title">Nhật ký hoạt động</h1><div class="subtitle">Tối đa 300 thao tác gần nhất về lịch khám và lịch làm việc bác sĩ</div></div>
+</div>
+<div class="panel">
+  <table>
+    <thead><tr><th>Thời điểm</th><th>Người thực hiện</th><th>Thao tác</th><th>Lịch / bệnh nhân</th><th>Chi tiết</th></tr></thead>
+    <tbody>
+      {% for item in activities %}
+      <tr>
+        <td>{{ item.created_at|date:"d/m/Y H:i:s" }}</td>
+        <td>
+          {% if item.actor %}
+          {{ item.actor.get_full_name|default:item.actor.username }}
+          {% else %}Khách đặt lịch{% endif %}
+        </td>
+        <td>{{ item.action }}</td>
+        <td>
+          {% if item.appointment %}
+          {{ item.appointment.patient.full_name }}<br>
+          <span class="muted">{{ item.appointment.appt_date|date:"d/m/Y" }} {{ item.appointment.appt_time|time:"H:i" }}</span>
+          {% else %}Lịch làm việc{% endif %}
+        </td>
+        <td>{{ item.details|default:"-" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="empty-state">Chưa có thao tác được ghi nhận.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

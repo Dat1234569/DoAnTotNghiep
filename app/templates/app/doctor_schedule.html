@@ -1,0 +1,96 @@
+{% extends "app/base.html" %}
+{% block title %}Lịch làm việc bác sĩ — Phòng khám An Tâm{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1 class="title">Lịch làm việc bác sĩ</h1>
+    <div class="subtitle">Khai báo thời gian nghỉ và sắp xếp giờ mới cho các lượt khám bị ảnh hưởng.</div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-header"><h2>Thêm thời gian nghỉ</h2></div>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="form-grid">
+      <div class="form-field"><label>Bác sĩ</label>{{ form.doctor }}{{ form.doctor.errors }}</div>
+      <div class="form-field"><label>Ngày nghỉ</label>{{ form.date }}{{ form.date.errors }}</div>
+      <div class="form-field"><label>Từ giờ (để trống nếu nghỉ cả ngày)</label>{{ form.start_time }}{{ form.start_time.errors }}</div>
+      <div class="form-field"><label>Đến giờ</label>{{ form.end_time }}{{ form.end_time.errors }}</div>
+      <div class="form-field" style="grid-column:span 2;"><label>Lý do</label>{{ form.reason }}{{ form.reason.errors }}</div>
+    </div>
+    {% if affected_appointments %}
+    <section class="panel" style="margin-top:16px;">
+      <div class="panel-header"><h2>Lượt khám bị ảnh hưởng ({{ affected_appointments|length }})</h2></div>
+      {% if can_resolve %}
+      <p class="muted">Chọn một giờ trống khác nhau cho mỗi lượt. Danh sách gồm giờ còn trống của cùng bác sĩ trong ngày nghỉ và 14 ngày tiếp theo.</p>
+      {% elif replacement_slots %}
+      <p class="muted">Số giờ trống hiện tại không đủ cho tất cả lượt khám bị ảnh hưởng.</p>
+      {% elif not form.non_field_errors %}
+      <p class="muted">Chưa có giờ trống trong ngày nghỉ và 14 ngày tiếp theo.</p>
+      {% endif %}
+      <div style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>Bệnh nhân</th><th>Giờ hiện tại</th><th>Trạng thái</th>{% if can_resolve %}<th>Giờ thay thế</th>{% endif %}</tr></thead>
+        <tbody>
+        {% for appointment in affected_appointments %}
+          <tr>
+            <td><strong>{{ appointment.patient.full_name }}</strong>
+              {% if appointment.patient.phone %}<div><a href="tel:{{ appointment.patient.phone }}">{{ appointment.patient.phone }}</a></div>{% endif %}
+              {% if not appointment.patient.user_id %}<small class="muted">Lễ tân liên hệ bệnh nhân qua số đã đặt lịch.</small>{% endif %}
+            </td>
+            <td>{{ appointment.appt_date|date:"d/m/Y" }} · {{ appointment.appt_time|time:"H:i" }}</td>
+            <td>{{ appointment.status }}</td>
+            {% if can_resolve %}
+            <td>
+              <select name="replacement_{{ appointment.pk }}" aria-label="Giờ thay thế cho {{ appointment.patient.full_name }}" required>
+                <option value="">Chọn giờ thay thế</option>
+                {% for value, slot in replacement_slots %}
+                <option value="{{ value }}">{{ slot.0|date:"d/m/Y" }} · {{ slot.1|time:"H:i" }}</option>
+                {% endfor %}
+              </select>
+            </td>
+            {% endif %}
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </section>
+    {% endif %}
+    <div class="form-actions">
+      {% if can_resolve %}
+      <button class="btn btn-primary" type="submit" name="action" value="resolve">Đổi lịch và lưu thời gian nghỉ</button>
+      {% else %}
+      <button class="btn btn-primary" type="submit">Kiểm tra và lưu thời gian nghỉ</button>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<div class="panel">
+  <div class="panel-header"><h2>Thời gian đã chặn</h2></div>
+  <table>
+    <thead><tr><th>Bác sĩ</th><th>Ngày</th><th>Khung giờ</th><th>Lý do</th><th>Người cập nhật</th><th></th></tr></thead>
+    <tbody>
+      {% for item in time_off_periods %}
+      <tr>
+        <td>{{ item.doctor.full_name }}</td>
+        <td>{{ item.date|date:"d/m/Y" }}</td>
+        <td>{% if item.start_time and item.end_time %}{{ item.start_time|time:"H:i" }} – {{ item.end_time|time:"H:i" }}{% else %}Cả ngày{% endif %}</td>
+        <td>{{ item.reason|default:"-" }}</td>
+        <td>{{ item.created_by.get_full_name|default:item.created_by.username|default:"-" }}</td>
+        <td class="text-right">
+          <form method="post" action="{% url 'doctor_time_off_delete' item.pk %}" onsubmit="return confirm('Bỏ chặn thời gian này?')">
+            {% csrf_token %}<button class="btn btn-danger btn-sm" type="submit">Bỏ chặn</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="empty-state">Chưa có ngày nghỉ hoặc khung giờ bị chặn.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -16,7 +16,7 @@
       <tr>
         <td><b>{{ s.name }}</b></td>
         <td>{{ s.department.name|default:"-" }}</td>
-        <td>{{ s.price }} đ</td>
+        <td>{% if s.price %}{{ s.price }} đ{% else %}Chưa cập nhật{% endif %}</td>
         <td class="muted">{{ s.description|default:"-" }}</td>
         <td class="text-right">
           {% if current_role == 'admin' %}

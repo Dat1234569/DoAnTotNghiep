@@ -20,6 +20,7 @@
         <td>{{ item.obj.diagnosis|default:"-" }}</td>
         <td>{{ item.med_count }}</td>
         <td class="text-right">
+          <a class="btn btn-outline btn-sm" href="{% url 'prescription_print' item.obj.pk %}">In đơn thuốc</a>
           {% if current_role == 'admin' %}
           <a class="btn btn-danger btn-sm" href="{% url 'prescription_delete' item.obj.id %}" onclick="return confirm('Xóa đơn thuốc này?')">Xóa</a>
           {% endif %}
@@ -51,13 +52,15 @@
           <div class="form-grid" style="margin-bottom:6px;">
             <select name="med_id" style="border:1px solid var(--border); border-radius:8px; padding:8px 10px; font-size:13.5px;">
               <option value="">— Chọn thuốc —</option>
-              {% for m in medicines %}<option value="{{ m.id }}">{{ m.name }} (tồn: {{ m.quantity }} {{ m.unit }})</option>{% endfor %}
+              {% for m in medicines %}<option value="{{ m.id }}" data-price="{{ m.price }}" {% if m.quantity <= 0 %}disabled{% endif %}>{{ m.name }} — {% if m.price %}{{ m.price }} đ{% else %}giá chưa cập nhật{% endif %}/{{ m.unit|default:"đơn vị" }} (tồn: {{ m.quantity }}){% if m.quantity <= 0 %} — chưa có tồn kho{% endif %}</option>{% endfor %}
             </select>
             <input type="number" name="med_qty" placeholder="Số lượng" value="1" min="1" style="border:1px solid var(--border); border-radius:8px; padding:8px 10px; font-size:13.5px;" />
+            <input type="text" name="med_directions" aria-label="Liều dùng và cách dùng" placeholder="Liều dùng và cách dùng" />
           </div>
         </div>
         <button type="button" class="btn btn-outline btn-sm" style="margin-top:6px;" onclick="addMedRow()">+ Thêm thuốc</button>
       </div>
+      <p id="prescriptionMedicineTotal" class="muted">Tổng tiền thuốc dự kiến: 0 đ</p>
       <div class="form-field"><label>Ghi chú</label><textarea name="note" rows="2"></textarea></div>
       <div class="form-actions">
         <button type="submit" class="btn btn-primary">Lưu đơn thuốc</button>
@@ -93,7 +96,12 @@ function addMedRow() {
   medicines.forEach(medicine => {
     const option = document.createElement("option");
     option.value = medicine.id;
-    option.textContent = `${medicine.name} (tồn: ${medicine.quantity} ${medicine.unit || ""})`;
+    option.dataset.price = medicine.price;
+    option.disabled = medicine.quantity <= 0;
+    const priceText = medicine.price
+      ? `${Number(medicine.price).toLocaleString("vi-VN")} đ`
+      : "giá chưa cập nhật";
+    option.textContent = `${medicine.name} — ${priceText}/${medicine.unit || "đơn vị"} (tồn: ${medicine.quantity})${medicine.quantity <= 0 ? " — chưa có tồn kho" : ""}`;
     medicineSelect.appendChild(option);
   });
 
@@ -105,9 +113,29 @@ function addMedRow() {
   quantityInput.min = "1";
   quantityInput.style.cssText = "border:1px solid var(--border); border-radius:8px; padding:8px 10px; font-size:13.5px;";
 
-  row.append(medicineSelect, quantityInput);
+  const directionsInput = wrap.querySelector('[name="med_directions"]').cloneNode();
+  directionsInput.value = "";
+  row.append(medicineSelect, quantityInput, directionsInput);
   wrap.appendChild(row);
+  row.querySelector("select").addEventListener("change", updatePrescriptionMedicineTotal);
+  quantityInput.addEventListener("input", updatePrescriptionMedicineTotal);
 }
+
+function updatePrescriptionMedicineTotal() {
+  const total = Array.from(document.querySelectorAll("#medRows .form-grid")).reduce((sum, row) => {
+    const select = row.querySelector('select[name="med_id"]');
+    const quantity = Number(row.querySelector('input[name="med_qty"]').value) || 0;
+    const price = Number(select.selectedOptions[0]?.dataset.price) || 0;
+    return sum + price * quantity;
+  }, 0);
+  document.getElementById("prescriptionMedicineTotal").textContent =
+    `Tổng tiền thuốc dự kiến: ${total.toLocaleString("vi-VN")} đ`;
+}
+
+document.querySelectorAll('#medRows select[name="med_id"], #medRows input[name="med_qty"]').forEach(input => {
+  input.addEventListener("change", updatePrescriptionMedicineTotal);
+  input.addEventListener("input", updatePrescriptionMedicineTotal);
+});
 </script>
 {% endblock %}
 {% endblock %}

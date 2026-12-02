@@ -28,7 +28,7 @@
       <article class="service-card"><h3>{{ service.name }}</h3>
         <p>{{ service.description|default:"Chưa có mô tả." }}</p>
         <p>Chuyên khoa: {{ service.department.name|default:"Chưa phân loại" }}</p>
-        <p>Giá: {{ service.price }} đ</p>
+        <p>Giá: {% if service.price %}{{ service.price }} đ{% else %}đang cập nhật{% endif %}</p>
         <a href="{% url 'public_services' %}">Xem tất cả dịch vụ →</a>
       </article>
       {% empty %}<p>Không tìm thấy dịch vụ phù hợp.</p>{% endfor %}

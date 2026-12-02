@@ -89,6 +89,12 @@ CREATE TABLE `app_appointment` (
   `appt_time` time(6) NOT NULL,
   `status` varchar(30) NOT NULL,
   `symptom_note` longtext NOT NULL,
+  `public_reference` char(32) NOT NULL,
+  `allergies_at_booking` longtext NOT NULL,
+  `medical_history_at_booking` longtext NOT NULL,
+  `current_medications` longtext NOT NULL,
+  `has_insurance` tinyint(1) NOT NULL,
+  `insurance_number` varchar(50) NOT NULL,
   `exam_result` longtext NOT NULL,
   `diagnosis` longtext NOT NULL,
   `treatment` longtext NOT NULL,
@@ -98,10 +104,13 @@ CREATE TABLE `app_appointment` (
   `department_id` bigint(20) DEFAULT NULL,
   `doctor_id` bigint(20) DEFAULT NULL,
   `patient_id` bigint(20) NOT NULL,
+  `service_id` bigint(20) DEFAULT NULL,
   PRIMARY KEY (`id`),
+  UNIQUE KEY `app_appointment_public_reference` (`public_reference`),
   KEY `app_appointment_department_id_550572d0_fk_app_department_id` (`department_id`),
   KEY `app_appointment_doctor_id_cdf11c64_fk_app_doctor_id` (`doctor_id`),
   KEY `app_appointment_patient_id_c300735e_fk_app_patient_id` (`patient_id`),
+  KEY `app_appointment_service_id_fk_app_service_id` (`service_id`),
   CONSTRAINT `app_appointment_department_id_550572d0_fk_app_department_id` FOREIGN KEY (`department_id`) REFERENCES `app_department` (`id`),
   CONSTRAINT `app_appointment_doctor_id_cdf11c64_fk_app_doctor_id` FOREIGN KEY (`doctor_id`) REFERENCES `app_doctor` (`id`),
   CONSTRAINT `app_appointment_patient_id_c300735e_fk_app_patient_id` FOREIGN KEY (`patient_id`) REFERENCES `app_patient` (`id`)
@@ -144,6 +153,10 @@ CREATE TABLE `app_service` (
   KEY `app_service_department_id_77831f57_fk_app_department_id` (`department_id`),
   CONSTRAINT `app_service_department_id_77831f57_fk_app_department_id` FOREIGN KEY (`department_id`) REFERENCES `app_department` (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+ALTER TABLE `app_appointment`
+  ADD CONSTRAINT `app_appointment_service_id_fk_app_service_id`
+  FOREIGN KEY (`service_id`) REFERENCES `app_service` (`id`);
 
 -- Hóa đơn (liên kết Service tùy chọn) — tương ứng lớp Invoice
 CREATE TABLE `app_invoice` (

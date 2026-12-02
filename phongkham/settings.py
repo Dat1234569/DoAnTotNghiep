@@ -16,6 +16,9 @@ SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-clinic-2026-change-me
 DEBUG = os.environ.get('DEBUG', 'True') == 'True'
 
 ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
+SEPAY_WEBHOOK_SECRET = os.environ.get("SEPAY_WEBHOOK_SECRET", "").strip()
+SEPAY_BANK_ACCOUNT = os.environ.get("SEPAY_BANK_ACCOUNT", "").strip()
+SEPAY_BANK_CODE = os.environ.get("SEPAY_BANK_CODE", "").strip()
 
 # Chatbot AI: Google Gemini (tùy chọn — không có key vẫn chạy bằng bộ luật tư vấn)
 GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '')

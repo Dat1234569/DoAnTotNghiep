@@ -159,7 +159,7 @@
 .patient-main {
     width: min(1180px, calc(100% - 40px));
     margin: 0 auto;
-    padding: 42px 0 90px;
+    padding: 28px 0 72px;
 }
 
 /* ================= HERO ================= */
@@ -167,14 +167,18 @@
 .patient-hero {
     position: relative;
     overflow: hidden;
-    border-radius: 24px;
-    padding: 38px 42px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    border-radius: 20px;
+    padding: 24px 30px;
     background:
-        radial-gradient(circle at 88% 15%, rgba(119, 191, 255, .45), transparent 28%),
-        linear-gradient(135deg, #17356f 0%, #2451b0 58%, #2678bd 100%);
+        radial-gradient(ellipse at 95% 10%, rgba(93, 193, 210, .38), transparent 48%),
+        linear-gradient(115deg, #15375e, #235ca5);
     color: white;
-    box-shadow: 0 20px 45px rgba(23, 53, 111, .18);
-    margin-bottom: 26px;
+    box-shadow: 0 10px 25px rgba(23, 53, 111, .12);
+    margin-bottom: 16px;
 }
 
 .patient-hero::after {
@@ -200,18 +204,18 @@
     letter-spacing: 1.6px;
     text-transform: uppercase;
     opacity: .8;
-    margin-bottom: 10px;
+    margin-bottom: 6px;
 }
 
 .patient-hero h1 {
     margin: 0;
-    font-size: clamp(27px, 4vw, 38px);
+    font-size: clamp(24px, 4vw, 32px);
     line-height: 1.15;
     letter-spacing: -.8px;
 }
 
 .patient-hero p {
-    margin: 13px 0 0;
+    margin: 7px 0 0;
     max-width: 690px;
     font-size: 15px;
     line-height: 1.7;
@@ -219,7 +223,9 @@
 }
 
 .patient-hero-actions {
-    margin-top: 24px;
+    position: relative;
+    z-index: 2;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -227,6 +233,7 @@
 }
 
 .patient-book-btn {
+    display: inline-block;
     border: 0;
     border-radius: 11px;
     padding: 13px 20px;
@@ -237,6 +244,7 @@
     cursor: pointer;
     box-shadow: 0 10px 25px rgba(0,0,0,.12);
     transition: .2s;
+    text-decoration: none;
 }
 
 .patient-book-btn:hover {
@@ -262,25 +270,27 @@
 
 .quick-stats {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 15px;
-    margin-bottom: 26px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 18px;
 }
 
 .quick-card {
     background: white;
     border: 1px solid #e3e8f0;
     border-radius: 16px;
-    padding: 18px;
+    padding: 13px 15px;
     display: flex;
     align-items: center;
     gap: 13px;
     box-shadow: 0 7px 20px rgba(30, 52, 80, .045);
 }
-
+.quick-card.needs-payment { background: #fffaf1; border-color: #eedeb8; }
+.quick-card.needs-payment .quick-icon { background: #fff0d3; }
 .quick-icon {
-    width: 43px;
-    height: 43px;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
     border-radius: 12px;
     background: #edf3ff;
     color: #2451b0;
@@ -298,10 +308,29 @@
 
 .quick-card span {
     display: block;
-    color: #7a8799;
+    color: #54667e;
     font-size: 12px;
     margin-top: 5px;
 }
+
+.patient-notices .section-head { margin-bottom: 10px; }
+.patient-notice-list { list-style: none; padding: 0; margin: 0; }
+.patient-notice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 16px;
+    align-items: start;
+    padding: 9px 10px;
+    border-bottom: 1px solid #e7edf5;
+}
+.patient-notice:last-child { border-bottom: 0; }
+.patient-notice.is-unread { background: #f1f6ff; border-radius: 8px; }
+.patient-notice strong { font-size: 14px; color: #183953; }
+.patient-notice p { margin: 3px 0 0; font-size: 13px; line-height: 1.45; color: #425771; overflow-wrap: anywhere; }
+.patient-notice-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; justify-content: flex-end; font-size: 12px; color: #526680; }
+.patient-notice-badge { padding: 2px 7px; border-radius: 12px; background: #eef2f6; white-space: nowrap; }
+.patient-notice.is-unread .patient-notice-badge { background: #dceafe; color: #18458f; font-weight: 700; }
+.patient-notice-empty { padding: 12px 10px; margin: 0; color: #526680; font-size: 13px; }
 
 /* ================= SECTION ================= */
 
@@ -459,18 +488,64 @@
 }
 
 .patient-badge.confirmed {
-    background: #e8f7ee;
-    color: #167344;
-}
-
-.patient-badge.done {
     background: #e7f0ff;
     color: #2451b0;
 }
 
+.patient-badge.done {
+    background: #e8f7ee;
+    color: #167344;
+}
+
+.patient-claim-form { display: grid; grid-template-columns: 1.5fr 1fr auto; align-items: end; gap: 12px; padding: 14px; border-radius: 12px; background: #f4f7fc; margin-top: 18px; }
+.patient-claim-form .patient-primary-btn { white-space: nowrap; }
+@media (max-width: 680px) { .patient-claim-form { grid-template-columns: minmax(0, 1fr); } }
+
 .patient-badge.cancelled {
     background: #fee9e9;
     color: #b43c3c;
+}
+
+.visit-heading { margin: 28px 0 12px; font-size: 18px; scroll-margin-top: 96px; }
+.visit-card { border: 1px solid #dce5f1; border-radius: 16px; margin-bottom: 14px; overflow: hidden; }
+.visit-card-head, .visit-part-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.visit-card-head { padding: 16px 20px; background: #f3f7fe; }
+.visit-card-head h4, .visit-card h5 { margin: 0; color: #17365f; font-size: 16px; }
+.visit-card-head p, .visit-method p { margin: 4px 0 0; color: #53647d; font-size: 13px; }
+.visit-progress { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0 20px; border-bottom: 1px solid #e8edf5; }
+.visit-progress li { display: grid; align-content: start; gap: 3px; padding: 13px 8px 13px 0; font-size: 13px; color: #53647d; }
+.visit-progress strong { color: #243957; }
+.visit-progress .visit-wait { color: #815400; }
+.visit-progress .visit-complete { color: #167344; }
+.visit-progress li:first-child .visit-complete { color: #2451b0; }
+.visit-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; margin: 0; padding: 16px 20px; }
+.visit-details dt, .visit-costs dt { color: #53647d; font-size: 13px; }
+.visit-details dd, .visit-costs dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.visit-details dd + dt { margin-top: 8px; }
+.visit-reference { font-size: 13px; }
+.visit-disclosure, .visit-part { border-top: 1px solid #e8edf5; }
+.visit-disclosure summary { cursor: pointer; padding: 12px 20px; color: #2451b0; font-weight: 600; font-size: 13px; }
+.visit-disclosure .visit-details { padding-top: 0; }
+.visit-part { padding: 14px 20px; }
+.visit-part-head { align-items: center; }
+.visit-part .visit-details { padding: 12px 0 0; }
+.visit-medicines { margin: 10px 0 0; padding-left: 20px; }
+.visit-payment { display: grid; grid-template-columns: minmax(0, 1fr) minmax(210px, 300px); gap: 22px; padding: 16px 20px; }
+.visit-costs { margin: 0; }
+.visit-costs > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-bottom: 1px solid #edf1f6; }
+.visit-costs dd { text-align: right; }
+.visit-costs .visit-total { border: 0; padding-top: 12px; }
+.visit-total dt, .visit-total dd { color: #1f479c; font-weight: 800; }
+.visit-total dd { font-size: 22px; }
+.visit-method { background: #f4f7fc; border-radius: 12px; padding: 14px; }
+.visit-method img { display: block; max-width: 100%; height: auto; margin: 10px auto; }
+.visit-method a { display: inline-block; margin-top: 8px; color: #2451b0; font-weight: 600; font-size: 13px; }
+.visit-empty { color: #53647d; padding: 12px 16px; border-radius: 12px; background: #f4f7fc; }
+@media (max-width: 600px) {
+    .visit-card-head, .visit-part-head { flex-wrap: wrap; }
+    .visit-details, .visit-payment { grid-template-columns: 1fr; }
+    .visit-progress { padding-inline: 12px; }
+    .visit-card-head, .visit-details, .visit-part, .visit-payment { padding-inline: 12px; }
 }
 
 /* ================= EMPTY ================= */
@@ -503,6 +578,7 @@
 /* ================= BUTTON ================= */
 
 .patient-outline-btn {
+    display: inline-block;
     border: 1px solid #d9e0eb;
     background: white;
     color: #30415b;
@@ -511,6 +587,7 @@
     font-weight: 700;
     font-size: 12px;
     cursor: pointer;
+    text-decoration: none;
 }
 
 .patient-outline-btn:hover {
@@ -766,6 +843,42 @@
     margin: 3px 0 10px;
 }
 
+.chat-quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.chat-quick-actions .chat-chip {
+    margin: 0;
+    text-decoration: none;
+}
+
+.chat-clinic-info {
+    display: grid;
+    gap: 7px;
+    margin-bottom: 10px;
+}
+
+.chat-clinic-card {
+    padding: 10px;
+    background: white;
+    border: 1px solid #dce2eb;
+    border-radius: 10px;
+    color: #26364d;
+    font-size: 11px;
+}
+
+.chat-clinic-card p {
+    margin: 5px 0;
+}
+
+.chat-clinic-card a {
+    color: #2451b0;
+    font-weight: 800;
+}
+
 .patient-chat-input {
     border-top: 1px solid #e5e9ef;
     padding: 11px;
@@ -832,9 +945,6 @@
         width: calc(100% - 30px);
     }
 
-    .quick-stats {
-        grid-template-columns: repeat(2, 1fr);
-    }
 }
 
 @media (max-width: 700px) {
@@ -852,7 +962,10 @@
     }
 
     .patient-hero {
-        padding: 27px 22px;
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 12px;
+        padding: 18px;
         border-radius: 18px;
     }
 
@@ -869,6 +982,11 @@
     .quick-card {
         padding: 13px;
     }
+
+    .quick-card:last-child { grid-column: 1 / -1; }
+    .patient-notice { grid-template-columns: minmax(0, 1fr); }
+    .patient-notice-meta { justify-content: flex-start; }
+    .patient-notices .section-head { flex-wrap: wrap; gap: 8px; }
 
     .quick-icon {
         width: 37px;
@@ -969,6 +1087,10 @@
 
             <div class="patient-nav-right">
 
+                <a href="{% url 'notification_list' %}" class="patient-logout" aria-label="Thông báo">
+                    🔔 Thông báo{% if unread_notifications %} ({{ unread_notifications }}){% endif %}
+                </a>
+
                 <div class="patient-user">
 
                     <div class="patient-avatar">
@@ -1031,35 +1153,13 @@
                 </div>
 
                 <h1>
-                    Xin chào,
-                    {{ user.first_name|default:user.username }} 👋
+                    Xin chào, {{ user.first_name|default:user.username }}
                 </h1>
 
-                <p>
-                    Quản lý hồ sơ sức khỏe, theo dõi lịch khám và đơn thuốc
-                    của bạn tại Phòng khám Tai Mũi Họng An Tâm Đà Nẵng.
-                </p>
-
-                <div class="patient-hero-actions">
-
-                    <button
-                        type="button"
-                        class="patient-book-btn"
-                        onclick="openPatientModal('bookModal')"
-                    >
-                        📅 Đặt lịch khám
-                    </button>
-
-                    <button
-                        type="button"
-                        class="patient-chat-btn"
-                        onclick="openPatientChat()"
-                    >
-                        ✨ Hỏi trợ lý AI
-                    </button>
-
-                </div>
-
+                <p>Theo dõi lịch hẹn, kết quả khám và thanh toán của bạn.</p>
+            </div>
+            <div class="patient-hero-actions">
+                <a href="{% url 'public_booking' %}" class="patient-book-btn">Đặt lịch khám</a>
             </div>
 
         </section>
@@ -1078,8 +1178,8 @@
                 </div>
 
                 <div>
-                    <strong>{{ appointments|length }}</strong>
-                    <span>Lịch khám</span>
+                    <strong>{{ today_appointments|length }}</strong>
+                    <span>Lượt khám hôm nay</span>
                 </div>
 
             </div>
@@ -1092,46 +1192,583 @@
                 </div>
 
                 <div>
-                    <strong>{{ rx_list|length }}</strong>
-                    <span>Đơn thuốc</span>
+                    <strong>{{ today_prescription_count }}</strong>
+                    <span>Đơn thuốc hôm nay</span>
                 </div>
 
             </div>
 
 
-            <div class="quick-card">
+            <div class="quick-card{% if unpaid_invoices %} needs-payment{% endif %}">
 
-                <div class="quick-icon">
+                <div class="quick-icon" aria-hidden="true">
                     🧾
                 </div>
 
                 <div>
-                    <strong>{{ invoices|length }}</strong>
-                    <span>Hóa đơn</span>
+                    <strong>{{ unpaid_invoices|length }}</strong>
+                    <span>Hóa đơn cần thanh toán</span>
                 </div>
 
             </div>
 
 
-            <div class="quick-card">
+        </section>
 
-                <div class="quick-icon">
-                    🤖
+        <section class="patient-section">
+            <div class="section-head">
+                <div class="section-title-wrap">
+                    <div class="section-icon">🔐</div>
+                    <div>
+                        <h2>Lịch hẹn và thanh toán</h2>
+                    </div>
                 </div>
-
+            </div>
+            {% include "app/patient_current_visit.html" %}
+            <form method="post" action="{% url 'patient_claim_booking' %}" class="patient-claim-form" aria-label="Liên kết lịch đã đặt">
+                {% csrf_token %}
+                <div class="patient-form-field">
+                    <label for="booking-reference">Mã hoặc link đặt lịch</label>
+                    <input id="booking-reference" name="booking_reference" maxlength="300" required placeholder="Ví dụ: AT-0015 hoặc dán link xác nhận">
+                </div>
+                <div class="patient-form-field">
+                    <label for="booking-phone">Số điện thoại đã dùng khi đặt lịch</label>
+                    <input id="booking-phone" name="phone" inputmode="tel" required>
+                </div>
                 <div>
-                    <strong>24/7</strong>
-                    <span>Trợ lý AI</span>
+                    <button class="patient-primary-btn" type="submit">Liên kết lịch</button>
                 </div>
-
+            </form>
+            {% if active_appointments %}
+            <h3 style="margin:24px 0 12px;">Lịch đang chờ khám / tiếp nhận</h3>
+            <div class="table-wrap">
+                <table class="patient-table">
+                    <thead>
+                        <tr>
+                            <th>Lịch hẹn</th>
+                            <th>Bác sĩ & liên hệ</th>
+                            <th>Dịch vụ</th>
+                            <th>Thông tin đã khai báo</th>
+                            <th>Trạng thái</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for a in active_appointments %}
+                        <tr>
+                            <td>
+                                <strong>{{ a.appt_date|date:"d/m/Y" }} lúc {{ a.appt_time|time:"H:i" }}</strong>
+                                <div><small>Mã lịch: {{ a.booking_code }}</small></div>
+                            </td>
+                            <td>
+                                <strong>{{ a.doctor.full_name|default:"Chưa phân công" }}</strong>
+                                {% if a.department %}<div>{{ a.department.name }}</div>{% endif %}
+                                {% if a.doctor.phone %}<small>Điện thoại: {{ a.doctor.phone }}</small><br>{% endif %}
+                                {% if a.doctor.email %}<small>Email: {{ a.doctor.email }}</small><br>{% endif %}
+                                {% if a.doctor.work_days %}<small>Lịch làm: {{ a.doctor.work_days }}{% if a.doctor.work_hours %}, {{ a.doctor.work_hours }}{% endif %}</small>{% endif %}
+                            </td>
+                            <td>
+                                {{ a.service.name|default:"-" }}
+                                {% if a.service %}<div>{% if a.service.price %}{{ a.service.price }} đ (giá tham khảo){% else %}Giá đang cập nhật{% endif %}</div>{% endif %}
+                            </td>
+                            <td>
+                                <div><strong>Triệu chứng:</strong> {{ a.symptom_note|default:"-" }}</div>
+                                {% if a.allergies_at_booking %}<div><strong>Dị ứng:</strong> {{ a.allergies_at_booking }}</div>{% endif %}
+                                {% if a.medical_history_at_booking %}<div><strong>Tiền sử:</strong> {{ a.medical_history_at_booking }}</div>{% endif %}
+                                {% if a.current_medications %}<div><strong>Thuốc đang dùng:</strong> {{ a.current_medications }}</div>{% endif %}
+                                <div><strong>Thanh toán:</strong> {% if a.has_insurance %}BHYT{% else %}Tự chi trả{% endif %}</div>
+                            </td>
+                            <td>{% include "app/patient_visit_status.html" with status=a.status only %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
             </div>
+            {% elif not today_appointments %}
+            <div class="patient-empty" style="margin-top:20px;">
+                <strong>Chưa có lịch khám để theo dõi</strong>
+                <span>Lịch đã liên kết sẽ hiển thị ở đây vào ngày khám hoặc khi đang chờ tiếp nhận.</span>
+            </div>
+            {% endif %}
+        </section>
 
+        <section class="patient-section patient-notices" aria-labelledby="patient-notices-heading">
+            <div class="section-head">
+                <div class="section-title-wrap">
+                    <div class="section-icon" aria-hidden="true">🔔</div>
+                    <h2 id="patient-notices-heading">Thông báo &amp; nhắc lịch</h2>
+                </div>
+                <a href="{% url 'notification_list' %}" class="patient-outline-btn">Xem tất cả{% if unread_notifications %} ({{ unread_notifications }} chưa đọc){% endif %}</a>
+            </div>
+            {% if recent_notifications %}
+            <ul class="patient-notice-list">
+                {% for notification in recent_notifications %}
+                <li class="patient-notice{% if not notification.read_at %} is-unread{% endif %}">
+                    <div>
+                        <strong>{{ notification.title }}</strong>
+                        <p>{{ notification.message }}</p>
+                    </div>
+                    <div class="patient-notice-meta">
+                        <time datetime="{{ notification.created_at|date:'c' }}">{{ notification.created_at|date:"d/m/Y · H:i" }}</time>
+                        <span class="patient-notice-badge">{% if notification.read_at %}Đã đọc{% else %}Chưa đọc{% endif %}</span>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="patient-notice-empty">Chưa có thông báo. Lịch đã xác nhận sẽ được nhắc trong vòng 24 giờ trước giờ khám.</p>
+            {% endif %}
         </section>
 
 
         <!-- =================================================
              PROFILE
              ================================================== -->
+
+        <!-- =================================================
+             APPOINTMENTS
+             ================================================== -->
+
+        <section class="patient-section">
+
+            <div class="section-head">
+
+                <div class="section-title-wrap">
+
+                    <div class="section-icon">
+                        📅
+                    </div>
+
+                    <div>
+
+                        <h2>Tra cứu lịch sử khám</h2>
+
+                        <p>
+                            Xác minh thông tin hồ sơ để xem chi tiết các lần khám, bác sĩ, kết quả và đơn thuốc
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <a href="{% url 'public_booking' %}" class="patient-outline-btn">
+                    + Đặt lịch
+                </a>
+            </div>
+
+            <form method="post" action="{% url 'patient_home' %}" class="patient-form-grid" style="margin:18px 0;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="search_history">
+                <div class="patient-form-field">
+                    <label for="history-full-name">Họ tên theo hồ sơ</label>
+                    <input id="history-full-name" name="full_name" value="{{ history_query.full_name }}" required>
+                </div>
+                <div class="patient-form-field">
+                    <label for="history-phone">Số điện thoại theo hồ sơ</label>
+                    <input id="history-phone" name="phone" value="{{ history_query.phone }}" inputmode="tel" required>
+                </div>
+                <div class="patient-form-field">
+                    <label for="history-dob">Ngày sinh theo hồ sơ</label>
+                    <input id="history-dob" name="dob" class="js-date-picker" value="{{ history_query.dob }}" placeholder="dd/mm/yyyy" inputmode="numeric" pattern="\d{2}/\d{2}/\d{4}" maxlength="10" required>
+                </div>
+                <div class="patient-form-field full">
+                    <button class="patient-primary-btn" type="submit">Tra cứu lịch sử của tôi</button>
+                </div>
+                {% if history_error %}
+                <p class="full" role="alert" style="color:#b42318;">{{ history_error }}</p>
+                {% elif history_verified %}
+                <p class="full" role="status">Đã xác minh thông tin. Bên dưới chỉ hiển thị lịch sử gắn với tài khoản của bạn.</p>
+                {% else %}
+                <p class="full">Xác minh hồ sơ để xem các lượt khám đã kết thúc, đơn thuốc trong lịch sử và hóa đơn đã thanh toán.</p>
+                {% endif %}
+            </form>
+
+
+            {% if not history_verified %}
+            <div class="patient-empty">
+                <strong>Hãy xác minh thông tin để xem lịch sử cá nhân</strong>
+                <span>Nhập họ tên, số điện thoại và ngày sinh trùng với hồ sơ tài khoản.</span>
+            </div>
+            {% elif appointments %}
+
+            <div class="table-wrap">
+
+                <table class="patient-table">
+
+                    <thead>
+
+                        <tr>
+                            <th>Lịch khám</th>
+                            <th>Bác sĩ & thông tin liên hệ</th>
+                            <th>Dịch vụ</th>
+                            <th>Trạng thái</th>
+                            <th>Triệu chứng & tiền sử lúc đặt</th>
+                            <th>Chẩn đoán & kết quả</th>
+                            <th>Bảo hiểm</th>
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for a in appointments %}
+
+                        <tr>
+
+                            <td>
+                                <strong>
+                                    {{ a.appt_date|date:"d/m/Y" }}
+                                </strong>
+                                <div>{{ a.appt_time|time:"H:i" }}</div>
+                                <small>Mã lịch: {{ a.booking_code }}</small>
+                            </td>
+
+                            <td>
+                                <strong>{{ a.doctor.full_name|default:"Chưa phân công" }}</strong>
+                                {% if a.department %}<div>{{ a.department.name }}</div>{% endif %}
+                                {% if a.doctor %}
+                                    {% if a.doctor.phone %}<small>Điện thoại: {{ a.doctor.phone }}</small><br>{% endif %}
+                                    {% if a.doctor.email %}<small>Email: {{ a.doctor.email }}</small><br>{% endif %}
+                                    {% if a.doctor.work_days %}<small>Lịch làm: {{ a.doctor.work_days }}{% if a.doctor.work_hours %}, {{ a.doctor.work_hours }}{% endif %}</small>{% endif %}
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ a.service.name|default:"-" }}
+                                {% if a.service %}<div>{% if a.service.price %}{{ a.service.price }} đ (giá tham khảo){% else %}Giá đang cập nhật{% endif %}</div>{% endif %}
+                            </td>
+
+                            <td>
+
+                                <span class="patient-badge
+                                    {% if a.status == 'Chờ xác nhận' %}
+                                        pending
+                                    {% elif a.status == 'Đã xác nhận' %}
+                                        confirmed
+                                    {% elif a.status == 'Hoàn thành' or a.status == 'Đã khám' %}
+                                        done
+                                    {% else %}
+                                        cancelled
+                                    {% endif %}
+                                ">
+
+                                    {{ a.status }}
+
+                                </span>
+
+                            </td>
+
+
+                            <td>
+                                <strong>Triệu chứng:</strong> {{ a.symptom_note|default:"-" }}
+                                {% if a.allergies_at_booking %}<div><strong>Dị ứng:</strong> {{ a.allergies_at_booking }}</div>{% endif %}
+                                {% if a.medical_history_at_booking %}<div><strong>Tiền sử:</strong> {{ a.medical_history_at_booking }}</div>{% endif %}
+                                {% if a.current_medications %}<div><strong>Thuốc đang dùng:</strong> {{ a.current_medications }}</div>{% endif %}
+                            </td>
+                            <td>
+                                <div><strong>Chẩn đoán:</strong> {{ a.patient_history_diagnosis|default:"-" }}</div>
+                                <div><strong>Kết quả:</strong> {{ a.exam_result|default:a.treatment|default:"-" }}</div>
+                                {% if a.doctor_note %}<div><strong>Lời dặn:</strong> {{ a.doctor_note }}</div>{% endif %}
+                                {% if a.has_unpaid_invoice %}<div><a href="#can-thanh-toan">Chưa thanh toán</a></div>{% endif %}
+                                {% if a.status == "Hoàn thành" or a.status == "Đã khám" %}
+                                <a class="btn btn-outline btn-sm" href="{% url 'exam_print' a.pk %}">In kết quả khám</a>
+                                {% endif %}
+                            </td>
+                            <td>{% if a.has_insurance %}BHYT — chờ đối chiếu{% else %}Tự chi trả{% endif %}</td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {% else %}
+
+            <div class="patient-empty">
+
+                <div class="patient-empty-icon">
+                    📅
+                </div>
+
+                <strong>Bạn chưa có lịch sử khám</strong>
+
+                <span>
+                    Các lần khám đã hoàn tất sẽ xuất hiện tại đây sau khi xác minh thông tin.
+                </span>
+
+            </div>
+
+            {% endif %}
+
+        </section>
+
+
+        <!-- =================================================
+             PRESCRIPTIONS
+             ================================================== -->
+
+        <section class="patient-section">
+
+            <div class="section-head">
+
+                <div class="section-title-wrap">
+
+                    <div class="section-icon">
+                        💊
+                    </div>
+
+                    <div>
+
+                        <h2>Lịch sử đơn thuốc</h2>
+
+                        <p>
+                            Theo dõi thuốc được bác sĩ kê
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            {% if not history_verified %}
+            <div class="patient-empty"><strong>Đơn thuốc được ẩn</strong><span>Hãy xác minh thông tin ở mục Lịch khám của bạn để xem đơn thuốc cá nhân.</span></div>
+            {% elif rx_list %}
+
+            <div class="table-wrap">
+
+                <table class="patient-table">
+
+                    <thead>
+
+                        <tr>
+                            <th>Ngày khám</th>
+                            <th>Bác sĩ</th>
+                            <th>Chẩn đoán</th>
+                            <th>Thuốc</th>
+                            <th>Ghi chú</th>
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for item in rx_list %}
+
+                        <tr>
+
+                            <td>
+                                {{ item.obj.appointment.appt_date|date:"d/m/Y" }}
+                            </td>
+
+                            <td>
+                                {{ item.obj.appointment.doctor.full_name|default:"-" }}
+                            </td>
+
+                            <td>
+                                {{ item.obj.diagnosis|default:"-" }}
+                            </td>
+
+
+                            <td>
+
+                                {% for m in item.meds %}
+
+                                <div style="margin-bottom:5px;">
+                                    💊 <strong>{{ m.name }}</strong>
+                                    {% if m.dose %}— {{ m.dose }}{% endif %}
+                                    {% if m.quantity %}<div style="font-size:12px;">Số lượng: {{ m.quantity }}{% if m.unit %} {{ m.unit }}{% endif %}</div>{% endif %}
+                                    {% if m.unit_price %}<div style="font-size:12px;">Đơn giá: {{ m.unit_price }} đ</div>{% endif %}
+                                    {% if m.total_price %}<div style="font-size:12px;">Thành tiền: {{ m.total_price }} đ</div>{% endif %}
+                                </div>
+
+                                {% empty %}
+
+                                <span style="color:#8994a5;">
+                                    Không có thuốc
+                                </span>
+
+                                {% endfor %}
+
+                            </td>
+
+
+                            <td style="color:#7d899a;">
+                                {{ item.obj.note|default:"-" }}
+                                <div><a class="btn btn-outline btn-sm" href="{% url 'prescription_print' item.obj.pk %}">In đơn thuốc</a></div>
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {% else %}
+
+            <div class="patient-empty">
+
+                <div class="patient-empty-icon">
+                    💊
+                </div>
+
+                <strong>
+                    Chưa có đơn thuốc
+                </strong>
+
+                <span>
+                    Đơn thuốc sẽ xuất hiện sau khi bác sĩ hoàn thành khám.
+                </span>
+
+            </div>
+
+            {% endif %}
+
+        </section>
+
+
+        <!-- =================================================
+             INVOICES
+             ================================================== -->
+
+        <section class="patient-section">
+
+            <div class="section-head">
+
+                <div class="section-title-wrap">
+
+                    <div class="section-icon">
+                        🧾
+                    </div>
+
+                    <div>
+
+                        <h2>Hóa đơn đã thanh toán</h2>
+
+                        <p>
+                            Theo dõi chi phí khám chữa bệnh
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            {% if not history_verified %}
+            <div class="patient-empty"><strong>Hóa đơn được ẩn</strong><span>Hãy xác minh thông tin ở mục Lịch khám của bạn để xem hóa đơn cá nhân.</span></div>
+            {% elif invoices %}
+
+            <div class="table-wrap">
+
+                <table class="patient-table">
+
+                    <thead>
+
+                        <tr>
+                            <th>Ngày khám</th>
+                            <th>Hình thức</th>
+                            <th>Số tiền</th>
+                            <th>Trạng thái</th>
+                            <th>Thanh toán</th>
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for i in invoices %}
+
+                        <tr>
+
+                            <td>
+                                {{ i.appointment.appt_date|date:"d/m/Y" }}
+                            </td>
+
+                            <td>
+                                {% if i.appointment.has_insurance %}
+                                    {% if i.insurance_status == "verified" %}BHYT đã xác minh{% elif i.insurance_status == "invalid" %}BHYT không hợp lệ{% else %}BHYT chờ xác minh{% endif %}
+                                {% else %}Tự chi trả{% endif %}
+                            </td>
+
+                            <td>
+                                <strong>
+                                    Đã thanh toán: {{ i.amount }} đ
+                                </strong>
+                                <div style="font-size:11px;color:#7d899a;">
+                                    Tổng chi phí: {{ i.service_amount|add:i.medicine_amount }} đ
+                                    · Khám/dịch vụ: {{ i.service_amount }} đ
+                                    · Thuốc: {{ i.medicine_amount }} đ
+                                    {% if i.insurance_status == "verified" %}
+                                    · BHYT chi trả: {{ i.insurance_covered_amount }} đ
+                                    {% endif %}
+                                </div>
+                                {% if i.appointment.has_insurance %}
+                                <div style="font-size:11px;color:#7d899a;">
+                                    BHYT:
+                                    {% if i.insurance_status == "verified" %}Đã xác minh hợp lệ
+                                    {% elif i.insurance_status == "invalid" %}Không hợp lệ
+                                    {% else %}Chờ xác minh{% endif %}
+                                </div>
+                                {% endif %}
+                            </td>
+
+
+                            <td>
+
+                                <span class="patient-badge done">{{ i.status }}</span>
+                                <div><a class="btn btn-outline btn-sm" href="{% url 'receipt_print' i.pk %}">In phiếu thu</a></div>
+
+                            </td>
+                            <td>
+                                {% if i.payment_method == "qr" %}Chuyển khoản QR{% else %}Tiền mặt tại quầy{% endif %}
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {% else %}
+
+            <div class="patient-empty">
+
+                <div class="patient-empty-icon">
+                    🧾
+                </div>
+
+                <strong>
+                    Chưa có hóa đơn
+                </strong>
+
+                <span>
+                    Hóa đơn sẽ được cập nhật sau khi phát sinh dịch vụ.
+                </span>
+
+            </div>
+
+            {% endif %}
+
+        </section>
+
 
         <section class="patient-section">
 
@@ -1257,388 +1894,6 @@
 
         </section>
 
-
-        <!-- =================================================
-             APPOINTMENTS
-             ================================================== -->
-
-        <section class="patient-section">
-
-            <div class="section-head">
-
-                <div class="section-title-wrap">
-
-                    <div class="section-icon">
-                        📅
-                    </div>
-
-                    <div>
-
-                        <h2>Lịch khám của bạn</h2>
-
-                        <p>
-                            Theo dõi các lịch khám đã đăng ký
-                        </p>
-
-                    </div>
-
-                </div>
-
-
-                <button
-                    type="button"
-                    class="patient-outline-btn"
-                    onclick="openPatientModal('bookModal')"
-                >
-                    + Đặt lịch
-                </button>
-
-            </div>
-
-
-            {% if appointments %}
-
-            <div class="table-wrap">
-
-                <table class="patient-table">
-
-                    <thead>
-
-                        <tr>
-                            <th>Ngày</th>
-                            <th>Giờ</th>
-                            <th>Bác sĩ</th>
-                            <th>Chuyên khoa</th>
-                            <th>Trạng thái</th>
-                            <th>Chẩn đoán</th>
-                        </tr>
-
-                    </thead>
-
-
-                    <tbody>
-
-                        {% for a in appointments %}
-
-                        <tr>
-
-                            <td>
-                                <strong>
-                                    {{ a.appt_date|date:"d/m/Y" }}
-                                </strong>
-                            </td>
-
-
-                            <td>
-                                {{ a.appt_time|time:"H:i" }}
-                            </td>
-
-
-                            <td>
-                                {{ a.doctor.full_name|default:"Chưa phân công" }}
-                            </td>
-
-
-                            <td>
-                                {{ a.department.name|default:"-" }}
-                            </td>
-
-
-                            <td>
-
-                                <span class="patient-badge
-                                    {% if a.status == 'Chờ xác nhận' %}
-                                        pending
-                                    {% elif a.status == 'Đã xác nhận' %}
-                                        confirmed
-                                    {% elif a.status == 'Hoàn thành' %}
-                                        done
-                                    {% else %}
-                                        cancelled
-                                    {% endif %}
-                                ">
-
-                                    {{ a.status }}
-
-                                </span>
-
-                            </td>
-
-
-                            <td>
-
-                                <span style="color:#7d899a;">
-                                    {{ a.diagnosis|default:"-"|truncatechars:30 }}
-                                </span>
-
-                            </td>
-
-                        </tr>
-
-                        {% endfor %}
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-            {% else %}
-
-            <div class="patient-empty">
-
-                <div class="patient-empty-icon">
-                    📅
-                </div>
-
-                <strong>
-                    Bạn chưa có lịch khám
-                </strong>
-
-                <span>
-                    Hãy đặt lịch khám để bắt đầu sử dụng dịch vụ.
-                </span>
-
-            </div>
-
-            {% endif %}
-
-        </section>
-
-
-        <!-- =================================================
-             PRESCRIPTIONS
-             ================================================== -->
-
-        <section class="patient-section">
-
-            <div class="section-head">
-
-                <div class="section-title-wrap">
-
-                    <div class="section-icon">
-                        💊
-                    </div>
-
-                    <div>
-
-                        <h2>Đơn thuốc của bạn</h2>
-
-                        <p>
-                            Theo dõi thuốc được bác sĩ kê
-                        </p>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-
-            {% if rx_list %}
-
-            <div class="table-wrap">
-
-                <table class="patient-table">
-
-                    <thead>
-
-                        <tr>
-                            <th>Ngày khám</th>
-                            <th>Chẩn đoán</th>
-                            <th>Thuốc</th>
-                            <th>Ghi chú</th>
-                        </tr>
-
-                    </thead>
-
-
-                    <tbody>
-
-                        {% for item in rx_list %}
-
-                        <tr>
-
-                            <td>
-                                {{ item.obj.appointment.appt_date|date:"d/m/Y" }}
-                            </td>
-
-
-                            <td>
-                                {{ item.obj.diagnosis|default:"-" }}
-                            </td>
-
-
-                            <td>
-
-                                {% for m in item.meds %}
-
-                                <div style="margin-bottom:5px;">
-                                    💊 {{ m.name }}
-                                    — {{ m.dose }}
-                                </div>
-
-                                {% empty %}
-
-                                <span style="color:#8994a5;">
-                                    Không có thuốc
-                                </span>
-
-                                {% endfor %}
-
-                            </td>
-
-
-                            <td style="color:#7d899a;">
-                                {{ item.obj.note|default:"-" }}
-                            </td>
-
-                        </tr>
-
-                        {% endfor %}
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-            {% else %}
-
-            <div class="patient-empty">
-
-                <div class="patient-empty-icon">
-                    💊
-                </div>
-
-                <strong>
-                    Chưa có đơn thuốc
-                </strong>
-
-                <span>
-                    Đơn thuốc sẽ xuất hiện sau khi bác sĩ hoàn thành khám.
-                </span>
-
-            </div>
-
-            {% endif %}
-
-        </section>
-
-
-        <!-- =================================================
-             INVOICES
-             ================================================== -->
-
-        <section class="patient-section">
-
-            <div class="section-head">
-
-                <div class="section-title-wrap">
-
-                    <div class="section-icon">
-                        🧾
-                    </div>
-
-                    <div>
-
-                        <h2>Hóa đơn của bạn</h2>
-
-                        <p>
-                            Theo dõi chi phí khám chữa bệnh
-                        </p>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-
-            {% if invoices %}
-
-            <div class="table-wrap">
-
-                <table class="patient-table">
-
-                    <thead>
-
-                        <tr>
-                            <th>Ngày khám</th>
-                            <th>Số tiền</th>
-                            <th>Trạng thái</th>
-                        </tr>
-
-                    </thead>
-
-
-                    <tbody>
-
-                        {% for i in invoices %}
-
-                        <tr>
-
-                            <td>
-                                {{ i.appointment.appt_date|date:"d/m/Y" }}
-                            </td>
-
-
-                            <td>
-                                <strong>
-                                    {{ i.amount }} đ
-                                </strong>
-                            </td>
-
-
-                            <td>
-
-                                <span class="patient-badge
-                                    {% if i.status == 'Đã thanh toán' %}
-                                        confirmed
-                                    {% else %}
-                                        pending
-                                    {% endif %}
-                                ">
-
-                                    {{ i.status }}
-
-                                </span>
-
-                            </td>
-
-                        </tr>
-
-                        {% endfor %}
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-            {% else %}
-
-            <div class="patient-empty">
-
-                <div class="patient-empty-icon">
-                    🧾
-                </div>
-
-                <strong>
-                    Chưa có hóa đơn
-                </strong>
-
-                <span>
-                    Hóa đơn sẽ được cập nhật sau khi phát sinh dịch vụ.
-                </span>
-
-            </div>
-
-            {% endif %}
-
-        </section>
-
-
     </main>
 
 
@@ -1700,9 +1955,12 @@
                         <input
                             type="text"
                             name="dob"
+                            class="js-date-picker"
                             value="{{ patient.dob|date:'d/m/Y' }}"
                             placeholder="dd/mm/yyyy"
                             inputmode="numeric"
+                            pattern="\d{2}/\d{2}/\d{4}"
+                            maxlength="10"
                         >
 
                     </div>
@@ -1825,225 +2083,6 @@
     </div>
 
 
-    <!-- =====================================================
-         MODAL BOOKING
-         ====================================================== -->
-
-    <div class="patient-modal-overlay" id="bookModal">
-
-        <div class="patient-modal">
-
-            <div class="patient-modal-header">
-
-                <div>
-
-                    <h3>📅 Đặt lịch khám</h3>
-
-                    <p>
-                        Chọn chuyên khoa, ngày và giờ phù hợp với bạn.
-                    </p>
-
-                </div>
-
-                <button
-                    type="button"
-                    class="patient-modal-close"
-                    onclick="closePatientModal('bookModal')"
-                >
-                    ✕
-                </button>
-
-            </div>
-
-
-            <form
-                method="post"
-                action="{% url 'patient_book_appointment' %}"
-            >
-
-                {% csrf_token %}
-
-
-                <div class="patient-form-field">
-
-                    <label>Chuyên khoa / Nhóm khám *</label>
-
-                    <select name="department" required>
-
-                        <option value="">
-                            -- Chọn nhóm khám --
-                        </option>
-
-                        {% for dep in departments %}
-
-                        <option value="{{ dep.id }}">
-                            {{ dep.name }}
-                        </option>
-
-                        {% endfor %}
-
-                    </select>
-
-                </div>
-
-
-                <div class="patient-form-grid">
-
-                    <div class="patient-form-field">
-
-                        <label>Ngày khám *</label>
-
-                        <input
-                            type="text"
-                            name="appt_date"
-                            id="normalBookDate"
-                            placeholder="dd/mm/yyyy"
-                            inputmode="numeric"
-                            required
-                        >
-
-                    </div>
-
-
-                    <div class="patient-form-field">
-
-                        <label>Giờ khám *</label>
-
-                        <input
-                            type="time"
-                            name="appt_time"
-                            value="09:00"
-                            required
-                        >
-
-                    </div>
-
-                </div>
-
-
-                <div class="patient-form-field">
-
-                    <label>
-                        Triệu chứng / Ghi chú
-                    </label>
-
-                    <textarea
-                        name="symptom_note"
-                        rows="4"
-                        placeholder="Ví dụ: Tôi bị đau họng, ho và nghẹt mũi..."
-                    ></textarea>
-
-                </div>
-
-
-                <div class="patient-modal-actions">
-
-                    <button
-                        type="button"
-                        class="patient-outline-btn"
-                        onclick="closePatientModal('bookModal')"
-                    >
-                        Hủy
-                    </button>
-
-                    <button
-                        type="submit"
-                        class="patient-primary-btn"
-                    >
-                        ✓ Xác nhận đặt lịch
-                    </button>
-
-                </div>
-
-            </form>
-
-        </div>
-
-    </div>
-
-
-    <!-- =====================================================
-         CHAT AI BUTTON
-         ====================================================== -->
-
-    <button
-        class="patient-chat-fab"
-        id="chatFabBtn"
-        aria-label="Mở trợ lý AI"
-        type="button"
-    >
-        💬
-    </button>
-
-
-    <!-- =====================================================
-         CHAT AI
-         ====================================================== -->
-
-    <div
-        class="patient-chat-panel"
-        id="chatPanel"
-    >
-
-        <div class="patient-chat-header">
-
-            <div class="patient-chat-title">
-
-                <div class="patient-chat-avatar">
-                    🤖
-                </div>
-
-                <div>
-
-                    <div class="patient-chat-name">
-                        Trợ lý AI An Tâm
-                    </div>
-
-                    <div class="patient-chat-status">
-                        Tư vấn Tai Mũi Họng • Hỗ trợ 24/7
-                    </div>
-
-                </div>
-
-            </div>
-
-
-            <button
-                class="patient-chat-close"
-                id="chatCloseBtn"
-                type="button"
-            >
-                ✕
-            </button>
-
-        </div>
-
-
-        <div
-            class="patient-chat-messages"
-            id="chatMessages"
-        ></div>
-
-
-        <div class="patient-chat-input">
-
-            <input
-                id="chatInput"
-                type="text"
-                placeholder="Mô tả triệu chứng của bạn..."
-            >
-
-            <button
-                id="chatSendBtn"
-                type="button"
-            >
-                ➤
-            </button>
-
-        </div>
-
-    </div>
-
 </div>
 
 
@@ -2053,6 +2092,7 @@
 {% block extra_js %}
 
 <script>
+
 
 function openPatientModal(id) {
     const modal = document.getElementById(id);
@@ -2139,21 +2179,93 @@ function pushChatBubble(sender, text) {
     messagesBox.scrollTop = messagesBox.scrollHeight;
 }
 
+function pushClinicInfo(groups) {
+    groups.forEach(function(group) {
+        const panel = document.createElement("div");
+        panel.className = "chat-clinic-info";
+
+        group.items.forEach(function(item) {
+            const card = document.createElement("article");
+            card.className = "chat-clinic-card";
+
+            const title = document.createElement("strong");
+            title.textContent = item.name;
+            card.appendChild(title);
+
+            const department = document.createElement("p");
+            department.textContent = "Chuyên khoa: " + item.department;
+            card.appendChild(department);
+
+            const details = document.createElement("p");
+            if (group.type === "service") {
+                details.textContent = item.description + " · Giá niêm yết: "
+                    + (item.price
+                        ? Number(item.price).toLocaleString("vi-VN") + " đ"
+                        : "đang cập nhật");
+            } else if (group.type === "availability") {
+                details.textContent = item.date + " · "
+                    + (item.slots.length ? item.slots.join(" · ") : "Hết giờ trống");
+            } else {
+                details.textContent = "Ngày làm việc: " + item.work_days
+                    + " · Giờ: " + item.work_hours;
+            }
+            card.appendChild(details);
+
+            const link = document.createElement("a");
+            link.href = item.url;
+            link.textContent = item.action + " →";
+            card.appendChild(link);
+            panel.appendChild(card);
+        });
+
+        messagesBox.appendChild(panel);
+    });
+
+    messagesBox.scrollTop = messagesBox.scrollHeight;
+}
+
 
 function pushBookingChip() {
 
-    const chip = document.createElement("div");
+    const chip = document.createElement("a");
 
     chip.className = "chat-chip";
-
     chip.textContent = "📅 Đặt lịch khám ngay";
-
-    chip.onclick = function() {
-        openPatientModal("bookModal");
-    };
+    chip.href = "{% url 'public_booking' %}";
 
     messagesBox.appendChild(chip);
 
+    messagesBox.scrollTop = messagesBox.scrollHeight;
+}
+
+function pushChatQuickActions() {
+    const actions = document.createElement("div");
+    actions.className = "chat-quick-actions";
+
+    const bookingLink = document.createElement("a");
+    bookingLink.className = "chat-chip";
+    bookingLink.href = "{% url 'public_booking' %}";
+    bookingLink.textContent = "📅 Đặt lịch";
+
+    const servicesLink = document.createElement("a");
+    servicesLink.className = "chat-chip";
+    servicesLink.href = "{% url 'public_services' %}";
+    servicesLink.textContent = "🏥 Dịch vụ & giá";
+
+    const symptomsButton = document.createElement("button");
+    symptomsButton.className = "chat-chip";
+    symptomsButton.type = "button";
+    symptomsButton.textContent = "💬 Hỏi triệu chứng";
+    symptomsButton.addEventListener("click", function() {
+        pushChatBubble(
+            "bot",
+            "Bạn đang gặp vấn đề gì ở tai, mũi hoặc họng? Ví dụ: đau tai, ù tai, nghẹt mũi, chảy nước mũi, đau họng hoặc khàn tiếng. Nếu chỉ muốn đặt lịch, bạn có thể chọn nút “Đặt lịch” mà không cần trả lời câu này."
+        );
+        chatInput.focus();
+    });
+
+    actions.append(bookingLink, servicesLink, symptomsButton);
+    messagesBox.appendChild(actions);
     messagesBox.scrollTop = messagesBox.scrollHeight;
 }
 
@@ -2168,8 +2280,9 @@ function openPatientChat() {
 
         pushChatBubble(
             "bot",
-            "Xin chào {{ user.first_name|default:user.username }}! 👋\n\nMình là trợ lý AI của Phòng khám TMH An Tâm Đà Nẵng.\n\nBạn đang gặp triệu chứng gì ở tai, mũi hoặc họng? Mình có thể tư vấn sơ bộ và hỗ trợ bạn đặt lịch khám."
+            "Xin chào {{ user.first_name|default:user.username }}! 👋\n\nMình là trợ lý AI của Phòng khám TMH An Tâm Đà Nẵng. Bạn có thể đặt lịch, xem dịch vụ hoặc hỏi sơ bộ về triệu chứng."
         );
+        pushChatQuickActions();
 
     }
 
@@ -2179,6 +2292,7 @@ function openPatientChat() {
 
 }
 
+if (fabBtn && chatPanel && messagesBox && chatInput && chatSendBtn) {
 
 fabBtn.addEventListener("click", function() {
 
@@ -2261,6 +2375,9 @@ async function sendChatMessage() {
                 data.reply || "Mình chưa có câu trả lời phù hợp."
             );
 
+            if (data.clinicInfo) {
+                pushClinicInfo(data.clinicInfo);
+            }
 
             chatHistory.push({
 
@@ -2330,6 +2447,7 @@ chatInput.addEventListener(
 
     }
 );
+}
 
 </script>
 

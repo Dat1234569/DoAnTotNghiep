@@ -90,6 +90,8 @@ CÁCH TRẢ LỜI
   + Tai
   + Mũi
   + Họng
+- Khi hướng dẫn đặt lịch, ưu tiên dịch vụ khám tổng quát của nhóm phù hợp.
+  Không kết luận người dùng cần nội soi/thủ thuật; bác sĩ sẽ tư vấn sau khi khám.
 - Luôn nhắc đây chỉ là tư vấn sơ bộ và không thay thế bác sĩ.
 - Nếu phù hợp, hỏi người dùng có muốn đặt lịch khám không.
 

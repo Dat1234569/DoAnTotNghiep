@@ -1,0 +1,10 @@
+{% load static %}
+{% with username=doctor.user.username %}
+  {% if username == "bs.hoa" or username == "bs.lan" or username == "bs.duc" %}
+    <img class="public-avatar public-avatar-photo"
+         src="{% static 'images/doctors/'|add:username|add:'.jpg' %}"
+         alt="" width="112" height="112" loading="lazy" decoding="async">
+  {% else %}
+    <div class="public-avatar" style="background:{{ doctor.avatar_color }}" aria-hidden="true">👨‍⚕️</div>
+  {% endif %}
+{% endwith %}
