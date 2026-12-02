@@ -1,221 +1,226 @@
-# Hệ thống quản lý Phòng khám Chuyên khoa Tai Mũi Họng An Tâm Đà Nẵng
+# Phòng khám Tai Mũi Họng An Tâm Đà Nẵng
 
-Đồ án tốt nghiệp — xây dựng bằng **Django (Python)** + **MySQL**, theo đúng cấu trúc `app/` + `chatbot/` giống dự án thực tập tham khảo.
+Đồ án quản lý phòng khám chuyên khoa, xây dựng bằng **Django** và **MySQL**. Hệ thống kết nối bệnh nhân, lễ tân, bác sĩ và quản trị viên trong cùng một quy trình, từ lúc chọn giờ khám đến khi phát hành phiếu thu.
 
-> 📄 **Tài liệu phân tích thiết kế đi kèm** (`PhanTich_UseCase_LuongHoatDong.docx`): danh sách tác nhân, use case, đặc tả use case, sơ đồ use case, sơ đồ hoạt động, sơ đồ tuần tự, biểu đồ lớp — **khớp 100%** với code trong repo này (tên lớp, tên hàm, tên bảng đều giống hệt). Dùng tài liệu đó làm cơ sở khi báo cáo, và dùng code này khi demo/chạy thật.
+<img src="static/images/clinic/consultation.jpg" alt="Ảnh minh họa tư vấn Tai Mũi Họng tại phòng khám An Tâm" width="760">
 
-## 1. Công nghệ sử dụng
-- **Backend & Frontend:** Django 5.1 (Python) — MVT, giao diện render bằng Django Template
-- **Database:** MySQL 8 (qua PyMySQL)
-- **Chatbot AI:** Google **Gemini API** (tùy chọn) + bộ luật tư vấn dự phòng
-- **Triển khai:** Docker + docker-compose, Gunicorn + WhiteNoise (phục vụ static file khi chạy production)
-- **Phân quyền:** 4 vai trò — Admin, Lễ tân, Bác sĩ, Bệnh nhân
+[Chức năng](#chức-năng) · [Chạy trên Windows](#chạy-trên-windows) · [Thanh toán SePay](#thanh-toán-tự-động-qua-sepay-live) · [Tra mã nguồn](#tra-nhanh-mã-nguồn) · [Kịch bản demo](#kiểm-thử-và-trình-diễn)
 
-## 2. Cấu trúc thư mục
+## Luồng một lượt khám
+
+```mermaid
+flowchart LR
+    A["Bệnh nhân chọn giờ còn trống"] --> B["Gửi lịch và nhận mã liên kết"]
+    B --> C["Lễ tân xác nhận"]
+    C --> D["Bác sĩ khám và kê đơn nếu cần"]
+    D --> E["Lễ tân lập hóa đơn"]
+    E --> F{"Phương thức thanh toán"}
+    F -->|"Tiền mặt"| G["Lễ tân xác nhận đã thu"]
+    F -->|"QR có cấu hình SePay"| H["Webhook xác minh giao dịch"]
+    F -->|"QR đối soát thủ công"| G
+    G --> I["Đã thanh toán và in phiếu thu"]
+    H --> I
 ```
+
+## Chức năng
+
+| Khu vực | Chức năng |
+| --- | --- |
+| **Website công khai** | Trang chủ, giới thiệu, dịch vụ, bác sĩ, tin tức, đánh giá, liên hệ và tìm kiếm. Khách có thể đặt lịch trực tuyến mà không cần đăng nhập. |
+| **Đặt lịch** | Chọn khoa, dịch vụ, bác sĩ và giờ còn trống. Hệ thống chia ca làm thành lượt 30 phút, lọc giờ nghỉ và giờ đã đặt, rồi kiểm tra lại khi lưu. Lịch chờ xác nhận đã giữ chỗ. |
+| **Đổi lịch khi bác sĩ nghỉ** | Lễ tân xem các lượt bị ảnh hưởng, chọn giờ thay thế và lưu lịch nghỉ cùng các lượt đã đổi. Người có tài khoản nhận thông báo giờ cũ và giờ mới. |
+| **Khám và kê đơn** | Bác sĩ nhập kết quả lâm sàng, chẩn đoán, hướng điều trị và lời dặn. Khi lưu hoàn thành, lễ tân nhận thông báo. Đơn thuốc ghi liều dùng, cách dùng và đơn giá tại thời điểm kê, đồng thời cập nhật tồn kho. |
+| **Hóa đơn và BHYT** | Tính tiền dịch vụ, thuốc và phần BHYT đã được lễ tân đối chiếu. Có thể bổ sung mã BHYT tại quầy. Hỗ trợ tiền mặt, chuyển khoản QR, xác nhận thủ công và xác nhận tự động bằng webhook SePay khi được cấu hình. |
+| **Chứng từ** | In hoặc lưu PDF cho phiếu tiếp nhận đặt lịch, kết quả khám, đơn thuốc và phiếu thu. Phiếu thu xuất hiện sau khi xác nhận thanh toán. |
+| **Khu vực bệnh nhân** | Liên kết lịch bằng mã ngắn hoặc đường dẫn xác nhận kèm số điện thoại. Xem lượt khám hôm nay, khoản chưa trả, thông báo, hồ sơ cá nhân và lịch sử sau khi xác minh. Mã ngắn hoạt động trên trình duyệt đã mở phiếu xác nhận. |
+| **Trợ lý AI** | Tra cứu dịch vụ, lịch làm việc và giờ trống thực tế theo bác sĩ và ngày. Dẫn vào biểu mẫu đặt lịch. Với câu hỏi triệu chứng, chatbot hỗ trợ hướng dẫn ban đầu bằng Gemini và có bộ quy tắc dự phòng. |
+| **Quản trị** | Quản lý khoa, bác sĩ, bệnh nhân, nhân viên, dịch vụ và kho thuốc. Xem cảnh báo tồn kho hoặc hạn dùng, báo cáo và nhật ký thao tác. |
+
+### Vai trò
+
+| Vai trò | Nghiệp vụ chính |
+| --- | --- |
+| **Quản trị viên** | Quản lý tài khoản, danh mục, kho thuốc, báo cáo và nhật ký. |
+| **Lễ tân** | Tiếp nhận và xác nhận lịch, khai báo lịch nghỉ và dời lịch. Lập hóa đơn, ghi nhận BHYT và xác nhận thanh toán. |
+| **Bác sĩ** | Xem lượt được phân công, nhập kết quả khám, kê đơn và in chứng từ liên quan. Trang tổng quan của bác sĩ ẩn doanh thu. |
+| **Bệnh nhân** | Đặt và liên kết lịch, theo dõi khám và thanh toán, xem lịch sử và in chứng từ của mình. |
+
+### Một số quy tắc nghiệp vụ
+
+- **Giữ chỗ ngay khi đặt thành công.** Mỗi giờ thuộc về một bác sĩ và ngày cụ thể. Đặt lịch công khai kiểm tra lại giờ trống trong giao dịch trước khi lưu. Lịch **Đã hủy** hoặc **Không đến** không giữ chỗ.
+- **Đổi lịch và lưu lịch nghỉ cùng nhau.** Lễ tân xem các lượt bị ảnh hưởng rồi chọn giờ trống cho từng bệnh nhân. Nếu giờ thay thế vừa có người khác đặt, hệ thống yêu cầu chọn lại trước khi lưu.
+- **Tra cứu lịch sử và thanh toán có điều kiện riêng.** Lượt khám hôm nay và khoản chưa trả hiển thị trong khu vực bệnh nhân. Lịch sử, đơn thuốc cũ và hóa đơn đã trả mở sau bước xác minh hồ sơ.
+- **Tiền bệnh nhân trả** bằng tiền dịch vụ cộng tiền thuốc chưa tính hóa đơn, sau đó trừ phần BHYT đã được ghi nhận. Lễ tân đối chiếu BHYT. Hệ thống lưu kết quả đối chiếu và số tiền được nhập.
+
+## Công nghệ và cấu trúc
+
+| Thành phần | Công nghệ |
+| --- | --- |
+| Xử lý nghiệp vụ | Python 3.12, Django 5.1, Django ORM |
+| Cơ sở dữ liệu | MySQL 8, PyMySQL, Django migrations |
+| Giao diện | Django Templates, CSS, JavaScript |
+| Tài nguyên tĩnh | Django Staticfiles, WhiteNoise |
+| Tích hợp | Gemini cho tư vấn sơ bộ, SePay cho đối chiếu chuyển khoản, ngrok cho webhook khi chạy local |
+| Kiểm thử | Django TestCase và test client |
+
+```text
 clinic-django/
 ├── manage.py
+├── phongkham/             # Cấu hình Django và URL cấp dự án
+├── app/
+│   ├── views/              # Xử lý từng nhóm nghiệp vụ
+│   ├── templates/app/      # Giao diện trang công khai và nội bộ
+│   ├── models.py           # Cấu trúc dữ liệu
+│   ├── forms.py            # Kiểm tra dữ liệu nhập
+│   ├── scheduling.py       # Tính giờ trống và xử lý lịch nghỉ
+│   ├── print_views.py      # Kiểm tra quyền và mở chứng từ
+│   ├── migrations/        # Phiên bản cấu trúc MySQL và danh mục ban đầu
+│   └── management/        # Lệnh quản lý gồm seed_data
+├── chatbot/               # Hội thoại, tra giờ rảnh và Gemini
+├── static/                # CSS và ảnh
+├── ngrok-sepay.yml        # Giới hạn đường dẫn webhook qua ngrok
 ├── requirements.txt
-├── Dockerfile
-├── docker-compose.yml
-├── schema.sql                # Schema CSDL tham khảo — import vào MySQL Workbench để vẽ ERD
-├── .env.example
-├── phongkham/                 # cấu hình project (settings, urls)
-├── app/                        # app chính: quản lý phòng khám
-│   ├── models.py                # Hồ sơ, lịch khám, đơn thuốc, hóa đơn, nhật ký, thông báo, lịch nghỉ bác sĩ
-│   ├── views/                   # logic web chia theo từng nhóm chức năng
-│   ├── urls.py                  # ánh xạ đường dẫn web tới hàm xử lý
-│   ├── print_views.py            # xem và in chứng từ
-│   ├── forms.py
-│   ├── scheduling.py            # tạo và kiểm tra khung giờ bác sĩ, kể cả thời gian nghỉ
-│   ├── decorators.py            # phân quyền theo vai trò
-│   ├── management/commands/seed_data.py
-│   └── templates/app/
-├── chatbot/                    # app chatbot AI
-│   ├── models.py                 # SymptomKB, ChatLog
-│   ├── views.py                   # API tư vấn công khai
-│   └── utils.py                   # bộ luật tư vấn + tích hợp Gemini
-└── static/css/style.css
+└── schema.sql
 ```
 
----
+## Chạy trên Windows
 
-### Tra nhanh mã nguồn khi bảo vệ
+Yêu cầu **Python 3.12**, **MySQL 8** đang chạy và một cơ sở dữ liệu trống nếu đây là lần cài đầu tiên. Trong MySQL Workbench hoặc MySQL Shell ở chế độ SQL, có thể tạo cơ sở dữ liệu bằng lệnh sau.
 
-Mở [app/urls.py](app/urls.py), tìm đường dẫn hoặc tên chức năng, rồi nhấn **Ctrl + Click** vào tên hàm trong VS Code để tới phần xử lý. Ví dụ, đường dẫn `dat-lich/khung-gio/` gọi `booking.public_available_slots`, và hàm tính giờ rảnh nằm trong `app/scheduling.py`.
+```sql
+CREATE DATABASE IF NOT EXISTS clinic_db CHARACTER SET utf8mb4;
+```
 
-| Chức năng | File xử lý | Hàm nên tìm khi demo |
+Mở PowerShell tại thư mục dự án để tạo môi trường ảo và cài thư viện.
+
+```powershell
+py -3.12 -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Tạo file `.env` cùng cấp với `manage.py` và thay các giá trị mẫu theo máy của bạn.
+
+```dotenv
+SECRET_KEY=<khóa-ngẫu-nhiên-của-Django>
+DEBUG=True
+ALLOWED_HOSTS=localhost,127.0.0.1
+DB_NAME=clinic_db
+DB_USER=root
+DB_PASSWORD=<mật-khẩu-MySQL>
+DB_HOST=127.0.0.1
+DB_PORT=3306
+GEMINI_API_KEY=
+```
+
+Tạo khóa Django bằng lệnh dưới đây. `.env` đã được Git bỏ qua.
+
+```powershell
+.\venv\Scripts\python.exe -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+```
+
+Các lệnh sau áp dụng migrations, tạo quản trị viên và khởi động máy chủ.
+
+```powershell
+.\venv\Scripts\python.exe manage.py migrate
+.\venv\Scripts\python.exe manage.py createsuperuser
+.\venv\Scripts\python.exe manage.py collectstatic --noinput
+.\venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000
+```
+
+Mở `http://127.0.0.1:8000/` để xem website hoặc `http://127.0.0.1:8000/admin/` để vào Django Admin. Django dùng migrations để tạo cơ sở dữ liệu. [schema.sql](schema.sql) dùng làm tài liệu tham khảo khi xem mô hình dữ liệu.
+
+Các lệnh trên gọi trực tiếp Python trong `venv`. Bạn có thể dùng chúng từ PowerShell mà không cần kích hoạt môi trường ảo.
+
+### Dữ liệu để demo
+
+Migration `0010` tạo sẵn danh mục Tai, Mũi, Họng và một số dịch vụ, thuốc. Giá và tồn kho của các mục do migration tạo cần được cập nhật trước khi demo kê đơn hoặc lập hóa đơn. Sau khi đăng nhập quản trị, bạn có thể tạo lễ tân trong **Nhân viên**, tạo bác sĩ và khai báo ngày giờ làm việc trong **Bác sĩ**, rồi bổ sung giá dịch vụ và tồn kho.
+
+Lệnh [seed_data](app/management/commands/seed_data.py) tạo dữ liệu minh họa khi bảng khoa còn trống. Sau khi chạy đầy đủ migrations, bảng khoa thường đã có dữ liệu từ migration `0010`, nên lệnh có thể báo bỏ qua và tài khoản mẫu sẽ không được tạo. Với cơ sở dữ liệu hiện có, dùng các tài khoản bạn đã tạo.
+
+Trên cơ sở dữ liệu mới, kiểm tra trước buổi demo rằng bạn có **một tài khoản lễ tân, một bác sĩ có ca làm việc, một tài khoản bệnh nhân, một dịch vụ có giá và một thuốc có tồn kho**. Bệnh nhân đăng ký qua website. Hãy nhập ngày sinh và số điện thoại ở hồ sơ nếu muốn trình diễn tra cứu lịch sử.
+
+## Trợ lý AI
+
+Chatbot tra cứu các câu hỏi về bác sĩ, dịch vụ và giờ còn trống từ dữ liệu phòng khám. Ví dụ, hỏi **“Ngày mai bác sĩ Hòa còn trống lúc nào?”** khi hồ sơ bác sĩ đã có trong hệ thống. Kết quả dùng cùng hàm `available_slots` với trang đặt lịch.
+
+Điền `GEMINI_API_KEY` nếu muốn bật phản hồi Gemini cho câu hỏi triệu chứng. Khi Gemini không trả lời, hệ thống dùng bộ quy tắc dự phòng. Nếu dùng cơ sở dữ liệu mới và muốn có từ khóa tư vấn minh họa, có thể thêm bản ghi **SymptomKB** qua Django Admin. Chẩn đoán và kê đơn được thực hiện trong luồng khám của bác sĩ.
+
+## Thanh toán tự động qua SePay Live
+
+Phần này là tùy chọn khi chạy local. Nếu chưa cấu hình SePay, lễ tân vẫn có thể xác nhận thanh toán thủ công.
+
+1. Cài ngrok, mở lại PowerShell và nhập Authtoken trực tiếp trên máy. Sau đó chạy tunnel từ thư mục dự án. [Cài ngrok trên Windows](https://ngrok.com/download/windows)
+
+   ```powershell
+   ngrok config add-authtoken "<authtoken-ngrok>"
+   ngrok config check
+   ngrok http 8000 --traffic-policy-file .\ngrok-sepay.yml
+   ```
+
+2. Lấy địa chỉ HTTPS ở dòng **Forwarding**. Trong SePay Live, tạo webhook gửi đến `https://<tên-miền-ngrok>/webhooks/sepay/`. Chọn **Tiền vào**, định dạng **JSON**, tài khoản nhận tiền đã liên kết và xác thực **HMAC-SHA256**. [Tạo webhook trên SePay](https://developer.sepay.vn/vi/sepay-webhooks/tao-webhook)
+3. Thêm các biến dưới đây vào `.env`, cập nhật `ALLOWED_HOSTS` và khởi động lại Django. Giữ ngrok và Django cùng chạy khi nhận webhook.
+
+   ```dotenv
+   DEBUG=False
+   ALLOWED_HOSTS=localhost,127.0.0.1,<tên-miền-ngrok>
+   SEPAY_BANK_CODE=TPBank
+   SEPAY_BANK_ACCOUNT=<số-tài-khoản-thụ-hưởng>
+   SEPAY_WEBHOOK_SECRET=<secret-key-HMAC-của-webhook>
+   ```
+
+File [ngrok-sepay.yml](ngrok-sepay.yml) chỉ chuyển tiếp yêu cầu `POST /webhooks/sepay/`. Người dùng vẫn mở website bằng địa chỉ local. **Gửi thử** trên SePay kiểm tra đường truyền, còn giao dịch thật phải khớp tài khoản, mã và số tiền trên QR của hóa đơn thì hệ thống mới đánh dấu **Đã thanh toán**. Webhook gửi lại cùng giao dịch không làm ghi nhận thanh toán hai lần.
+
+Nếu tên miền ở dòng **Forwarding** thay đổi, cập nhật URL webhook trên SePay và mục `ALLOWED_HOSTS` trong `.env`, sau đó khởi động lại Django. Khi tunnel ngừng chạy, lễ tân có thể đối soát giao dịch và xác nhận thanh toán thủ công.
+
+## Tra nhanh mã nguồn
+
+| Muốn xem | File và hàm chính |
+| --- | --- |
+| Đường dẫn web và hàm xử lý | [app/urls.py](app/urls.py) |
+| Chia giờ và lọc giờ còn trống | [app/scheduling.py](app/scheduling.py) · `scheduled_slots`, `available_slots` |
+| Đặt lịch và kiểm tra trùng trước khi lưu | [app/views/booking.py](app/views/booking.py) · `public_booking`, `public_available_slots` |
+| Bác sĩ báo nghỉ và dời lịch | [app/views/doctor_schedule.py](app/views/doctor_schedule.py) · `doctor_schedule` |
+| Xác nhận lịch, cập nhật kết quả khám | [app/views/appointments.py](app/views/appointments.py) · `appointment_edit`, `appointment_exam` |
+| Kê đơn và trừ tồn kho | [app/views/prescriptions.py](app/views/prescriptions.py) · `prescription_create` |
+| Hóa đơn, BHYT và ghi nhận đã thu tiền | [app/views/invoices.py](app/views/invoices.py) · `invoice_create`, `invoice_mark_paid` |
+| Mã QR và webhook SePay | [app/views/payments.py](app/views/payments.py) · `sepay_qr_url`, `sepay_webhook` |
+| Liên kết mã và tra cứu lịch sử | [app/views/patient_portal.py](app/views/patient_portal.py) · `patient_claim_booking`, `patient_home` |
+| Thông báo và nhật ký | [app/views/notifications.py](app/views/notifications.py) · `notification_list`, `activity_log` |
+| In kết quả, đơn thuốc và phiếu thu | [app/print_views.py](app/print_views.py) · `exam_print`, `prescription_print`, `receipt_print` |
+| Nhận câu hỏi chatbot | [chatbot/views.py](chatbot/views.py) · `chat_message` |
+| Gemini và bộ quy tắc dự phòng | [chatbot/utils.py](chatbot/utils.py) · `gemini_reply`, `rule_based_reply` |
+| Chatbot tra giờ rảnh | [chatbot/availability.py](chatbot/availability.py) · `clinic_availability` |
+| Giao diện trang chủ | [home.html](app/templates/app/home.html) · [landing.css](static/css/landing.css) |
+
+## Kiểm thử và trình diễn
+
+```powershell
+.\venv\Scripts\python.exe manage.py check
+.\venv\Scripts\python.exe manage.py test
+```
+
+Bộ test kiểm tra đặt lịch, dời lịch, phân quyền, kê đơn, BHYT, chứng từ, chatbot và webhook thanh toán. Django tạo cơ sở dữ liệu test riêng bằng tài khoản MySQL đã cấu hình.
+
+### Kịch bản bảo vệ đồ án
+
+| Bước | Thao tác | Kết quả cần chỉ trên màn hình |
 | --- | --- | --- |
-| Trang chủ, tìm kiếm, danh sách bác sĩ và dịch vụ công khai | [public_pages.py](app/views/public_pages.py) | `home`, `public_search`, `public_doctors` |
-| Đặt lịch công khai, lấy khung giờ trống và xem phiếu xác nhận | [booking.py](app/views/booking.py) | `public_booking`, `public_available_slots`, `public_booking_confirmation` |
-| Tính giờ rảnh theo ca làm, lịch hẹn và giờ nghỉ | [scheduling.py](app/scheduling.py) | `scheduled_slots`, `available_slots` |
-| Bác sĩ báo nghỉ, xem lượt bị ảnh hưởng và chọn giờ thay thế | [doctor_schedule.py](app/views/doctor_schedule.py) | `doctor_schedule`, `doctor_time_off_delete` |
-| Lễ tân xác nhận lịch, bác sĩ lưu kết quả khám | [appointments.py](app/views/appointments.py) | `appointment_edit`, `appointment_status_update`, `appointment_exam` |
-| Kê đơn và cập nhật tồn kho | [prescriptions.py](app/views/prescriptions.py) | `prescription_create` |
-| Quản lý kho thuốc và cảnh báo tồn kho, hạn dùng | [medicine_stock.py](app/views/medicine_stock.py) | `medicine_list`, `medicine_edit`, `_sync_admin_medicine_alerts` |
-| Lập hóa đơn, ghi nhận BHYT và xác nhận đã thu tiền | [invoices.py](app/views/invoices.py) | `invoice_create`, `invoice_mark_paid` |
-| Liên kết mã đặt lịch, tra cứu lịch sử và xem khoản phải trả | [patient_portal.py](app/views/patient_portal.py) | `patient_claim_booking`, `patient_home` |
-| Thông báo đổi giờ, báo lễ tân đã khám xong và nhật ký thao tác | [notifications.py](app/views/notifications.py) | `_restore_pre_link_booking_notifications`, `_notify_reception_exam_completed`, `activity_log` |
-| In kết quả khám, đơn thuốc và phiếu thu | [print_views.py](app/print_views.py) | `exam_print`, `prescription_print`, `receipt_print` |
-| Quản lý khoa, bác sĩ, hồ sơ bệnh nhân và dịch vụ | [directory.py](app/views/directory.py) | `department_save`, `doctor_edit`, `patient_edit`, `service_edit` |
-| Đăng nhập, đăng ký và quản lý tài khoản nhân viên | [accounts.py](app/views/accounts.py) | `login_view`, `register_view`, `staff_create` |
-| Bảng điều khiển và báo cáo doanh thu, lượt khám | [reports.py](app/views/reports.py) | `dashboard`, `reports` |
-| Trợ lý tư vấn và tra cứu thông tin phòng khám | [chatbot/views.py](chatbot/views.py) | `chat_message` |
+| **1. Đặt lịch** | Chọn bác sĩ, ngày khám và một giờ đang trống trên `/dat-lich/`. | Phiếu tiếp nhận có mã lịch và trạng thái chờ xác nhận. Cửa sổ khác chọn cùng bác sĩ và ngày sẽ thấy giờ vừa đặt đã được giữ. |
+| **2. Tiếp nhận** | Đăng nhập lễ tân, vào `/appointments/` và xác nhận lượt vừa đặt. | Trạng thái chuyển sang **Đã xác nhận**. Nếu demo bác sĩ bận, mở `/doctor-schedule/` để xem lượt bị ảnh hưởng và chọn giờ mới. |
+| **3. Khám và kê đơn** | Mở lượt bằng tài khoản bác sĩ được phân công. Lưu kết quả, đánh dấu hoàn thành và kê đơn nếu cần. | Lễ tân nhận thông báo. Có thể mở bản in kết quả và đơn thuốc. Thuốc đã kê được trừ trong kho. |
+| **4. Hóa đơn** | Mở `/invoices/`, chọn đúng lượt khám và kiểm tra các khoản. | Hóa đơn hiển thị tiền khám, thuốc, phần BHYT đã ghi nhận và số tiền bệnh nhân phải trả. |
+| **5. Thanh toán và phiếu thu** | Xác nhận đã nhận tiền thủ công hoặc dùng QR riêng nếu đã cấu hình SePay. | Hóa đơn chuyển sang **Đã thanh toán** và xuất hiện nút **In phiếu thu**. Chức năng **Gửi thử** của SePay chỉ kiểm tra đường truyền. |
+| **6. Kiểm tra từ phía bệnh nhân** | Đăng nhập bằng tài khoản đã liên kết cùng mã lượt. Mở khu vực bệnh nhân và xác minh hồ sơ để tra cứu. | Bệnh nhân thấy thông tin lượt khám, thông báo và chứng từ được phép xem. |
 
-Khi cần giải thích thêm, mở [app/forms.py](app/forms.py) để xem kiểm tra dữ liệu, [app/decorators.py](app/decorators.py) để xem phân quyền, [app/models.py](app/models.py) để xem cấu trúc dữ liệu và [app/templates/app/](app/templates/app/) để xem giao diện.
+Khi được hỏi về giờ rảnh, mở lần lượt `scheduled_slots`, `available_slots` và `public_booking`. Ba hàm tương ứng với **chia giờ làm**, **lọc giờ không còn trống** và **kiểm tra lại trước khi lưu lịch**.
 
-## 3. Cách chạy — LOCAL (không Docker)
+### Lỗi thường gặp khi chạy local
 
-```bash
-python -m venv venv
-venv\Scripts\activate        # Windows
-# hoặc: source venv/bin/activate   # macOS/Linux
-
-pip install -r requirements.txt
-```
-
-Copy `.env.example` → `.env`, điền `DB_PASSWORD` theo MySQL Workbench/XAMPP của bạn.
-
-```bash
-python manage.py migrate
-python manage.py seed_data
-python manage.py createsuperuser
-python manage.py runserver
-```
-
-Mở **http://localhost:8000**
-
----
-
-## 4. Cách chạy — DOCKER (khuyên dùng khi deploy)
-
-Yêu cầu đã cài [Docker Desktop](https://www.docker.com/products/docker-desktop/).
-
-```bash
-docker compose up --build
-```
-
-Lệnh này tự động:
-1. Khởi tạo container MySQL 8 riêng (dữ liệu lưu bền trong volume `mysql_data`)
-2. Build & chạy Django bằng Gunicorn, tự `migrate` khi container khởi động
-3. Mở cổng **8000**
-
-Sau khi container chạy, tạo dữ liệu mẫu + admin (chạy trong container `web`):
-```bash
-docker compose exec web python manage.py seed_data
-docker compose exec web python manage.py createsuperuser
-```
-
-Mở **http://localhost:8000**
-
-Muốn đổi mật khẩu DB/SECRET_KEY khi deploy thật: tạo file `.env` cùng cấp `docker-compose.yml` với các biến `DB_PASSWORD`, `SECRET_KEY`, `ALLOWED_HOSTS`, `GEMINI_API_KEY` — compose sẽ tự đọc.
-
----
-
-## 5. CSDL — MySQL Workbench
-
-Không cần chạy tay `schema.sql` để ứng dụng hoạt động (bước `migrate` ở trên đã tự tạo đầy đủ). File `schema.sql` chỉ để:
-- Import vào **MySQL Workbench** → **Database → Reverse Engineer** để vẽ ERD trực quan cho báo cáo
-- Đối chiếu với **biểu đồ lớp** trong file Word — mỗi bảng đều có comment ghi rõ tương ứng lớp nào
-
-| Bảng | Lớp trong biểu đồ lớp |
-|---|---|
-| `auth_user` | User |
-| `app_profile` | Profile |
-| `app_department` | Department |
-| `app_doctor` | Doctor |
-| `app_patient` | Patient |
-| `app_appointment` | Appointment |
-| `app_appointmentactivity` | AppointmentActivity |
-| `app_clinicnotification` | ClinicNotification |
-| `app_doctortimeoff` | DoctorTimeOff |
-| `app_prescription` | Prescription |
-| `app_invoice` | Invoice |
-| `chatbot_symptomkb` | SymptomKB |
-| `chatbot_chatlog` | ChatLog |
-
----
-
-## 6. Tài khoản đăng nhập
-| Vai trò | Tên đăng nhập | Mật khẩu | Cách tạo |
-|---|---|---|---|
-| 👑 Admin | (do bạn đặt) | (do bạn đặt) | `python manage.py createsuperuser` |
-| 🧑‍💼 Lễ tân | `letan` | `letan123` | Có sẵn từ `seed_data` |
-| ⚕️ Bác sĩ | `bs.hoa`, `bs.lan`, `bs.duc` | `bacsi123` | Có sẵn từ `seed_data` |
-| 🧑 Bệnh nhân | `benhnhan1`, `benhnhan2` | `123456` | Có sẵn, hoặc tự đăng ký |
-
-## 7. Cấu trúc "Nhóm khám"
-Vì là phòng khám **chuyên khoa** (không đa khoa), hệ thống chia 3 nhóm khám: **Tai / Mũi / Họng** — quản lý ở trang "Khoa khám" (bảng kỹ thuật vẫn tên `Department`).
-
-## 7b. Các module
-- **Trang giới thiệu công khai** (`/`) — không cần đăng nhập: giới thiệu phòng khám, đội ngũ bác sĩ theo từng nhóm khám, hotline/địa chỉ/giờ làm việc
-- **Chatbot công khai** (`/tro-ly-ai/`) và **đặt lịch công khai** (`/dat-lich/`) — không yêu cầu đăng nhập. Đặt lịch bắt buộc khai báo triệu chứng, dị ứng, tiền sử bệnh và thuốc đang dùng, sau đó chọn dịch vụ, chuyên khoa, bác sĩ và giờ còn trống. Chatbot ưu tiên gợi ý dịch vụ khám tổng quát theo nhóm triệu chứng; bác sĩ mới quyết định có cần nội soi/thủ thuật hay không. Dịch vụ được lưu vào lượt hẹn và điền sẵn khi lập hóa đơn.
-- **Khung giờ bác sĩ** được tạo từ ngày làm việc/giờ làm việc trên hồ sơ bác sĩ, chia theo lượt 30 phút; giờ đã có lịch chưa hủy sẽ không được chọn. Định dạng ngày: `T2,T3,...,T7,CN`; giờ: `08:00 - 17:00`.
-- Admin/lễ tân có thể chặn ngày nghỉ hoặc một khoảng giờ nghỉ của bác sĩ tại trang **Lịch làm việc**. Hệ thống loại các khung đó khỏi giờ đặt công khai và không cho chặn khung đang có lịch hẹn. Lễ tân có thể đổi ngày/giờ/bác sĩ trong cửa sổ sửa lịch; hệ thống kiểm tra lịch rảnh trước khi lưu.
-- Sau khi gửi yêu cầu công khai, lịch luôn ở trạng thái **Chờ xác nhận** và website tạo phiếu có link riêng để bệnh nhân lưu/in PDF. Lịch chiếm khung giờ đã chọn nhưng chỉ được xác nhận sau khi nhân viên tiếp nhận. Sau khi đăng nhập, bệnh nhân dán link phiếu và nhập đúng số điện thoại đã đặt để liên kết lịch vào tài khoản.
-- **Quy trình trạng thái khám**: Lễ tân xác nhận hoặc hủy lịch; bác sĩ không có quyền xác nhận, nhưng có thể hoàn thành lượt khám sau khi cập nhật chẩn đoán/hướng điều trị. Chẩn đoán nhập khi kê đơn cũng được đồng bộ vào hồ sơ lượt khám để bệnh nhân xem cùng lịch sử.
-- Form đặt lịch ghi nhận có/không sử dụng BHYT và mã thẻ. Khi tạo hóa đơn, lễ tân đối chiếu thẻ qua hệ thống/đầu mối BHYT chính thức, lưu kết quả và nhập số tiền quỹ xác nhận chi trả; phần mềm ghi lại nhân viên/thời điểm xác minh và trừ đúng khoản đó khỏi tổng chi phí. Không có kết nối xác thực BHYT tự động hoặc tự suy đoán tỷ lệ hưởng.
-- **Khu vực bệnh nhân** (`/patient/`) yêu cầu đăng nhập; bệnh nhân tra cứu bằng họ tên, số điện thoại và ngày sinh khớp hồ sơ tài khoản. Chỉ lịch đã liên kết với tài khoản đó mới được hiển thị cùng bác sĩ, chẩn đoán/kết quả, đơn thuốc và hóa đơn; không hiển thị lịch sử của bệnh nhân khác. Hóa đơn QR hiển thị mã QR thanh toán, lễ tân cần đối soát và xác nhận đã nhận tiền.
-- **Khu vực quản lý riêng**: nhân viên đăng nhập để quản lý lịch, bệnh nhân, bác sĩ, đơn thuốc, thuốc, dịch vụ, hóa đơn và báo cáo theo quyền hạn.
-- **Thông báo và nhắc lịch**: bệnh nhân nhận thông báo về lịch, kết quả và thanh toán; bác sĩ nhận thông báo khi lịch được xác nhận. Admin nhận thông báo khi có lịch mới, lịch bị hủy/đổi, lịch nghỉ hoặc lịch làm việc bác sĩ thay đổi, tài khoản nhân viên/bác sĩ được thêm hoặc xóa, và thuốc xuống ngưỡng tồn kho (≤ 5) hoặc sắp/đã hết hạn. Cảnh báo tồn kho/hạn dùng được đồng bộ khi admin mở tổng quan, báo cáo hoặc kho thuốc; hệ thống hiện chưa có tác vụ nền định kỳ. Khi bệnh nhân mở khu vực tài khoản, hệ thống tạo nhắc lịch cho lịch đã xác nhận trong vòng 24 giờ. Không gửi email/SMS và không cần tích hợp dịch vụ bên ngoài.
-- **Nhật ký hoạt động**: Admin xem người thực hiện, thời điểm và chi tiết thao tác liên quan đến lịch khám và lịch làm việc bác sĩ.
-- **Kho thuốc**: Admin quản lý danh mục thuốc (tên, loại, tồn kho, đơn vị, giá, NSX, hạn dùng). Khi bác sĩ kê đơn, chọn thuốc từ kho — hệ thống lưu giá tại thời điểm kê và trừ tồn kho. Khi lễ tân tạo hóa đơn theo lượt khám, tiền thuốc được cộng vào chi phí khám/dịch vụ và hiển thị thành từng khoản trong tổng hóa đơn.
-- **Danh mục Tai – Mũi – Họng mẫu**: migration `0010_seed_ent_catalog` bổ sung dịch vụ chẩn đoán và một số tên thuốc tham khảo. Giá dịch vụ/thuốc để 0 (hiển thị là chưa cập nhật), thuốc có tồn kho 0 và không thể chọn kê đơn cho đến khi admin nhập tồn kho thực tế; nhà sản xuất và hạn dùng để trống. Danh mục cần được phòng khám xác minh trước khi dùng vận hành.
-- **Dịch vụ & Bảng giá**: Admin quản lý danh mục dịch vụ khám theo từng nhóm khám kèm giá; bệnh nhân chọn dịch vụ khi đặt lịch và hệ thống lưu lựa chọn vào lượt hẹn, lễ tân có thể dùng dịch vụ đó để điền giá khi tạo hóa đơn.
-- **Báo cáo thống kê**: biểu đồ lượt khám/doanh thu theo tháng; lọc khoảng ngày để xem lượt khám, hoàn thành/hủy, doanh thu đã thanh toán, hóa đơn chưa trả, dịch vụ/bác sĩ có lượt khám và thuốc tồn kho thấp.
-
-## 8. Chatbot AI — Gemini
-Mặc định dùng bộ luật đối chiếu từ khóa triệu chứng TMH (không cần key). Muốn bật Gemini thật: lấy key tại https://aistudio.google.com/apikey, điền `GEMINI_API_KEY` vào `.env`.
-
-Lưu ý: Gemini không tự tìm kiếm internet khi trả lời — dựa vào kiến thức huấn luyện sẵn, đủ dùng cho tư vấn sức khỏe phổ thông.
-
-## 9. Phân quyền
-| Chức năng | Admin | Lễ tân | Bác sĩ | Bệnh nhân |
-|---|:---:|:---:|:---:|:---:|
-| Trang giới thiệu công khai | ✅ | ✅ | ✅ | ✅ (không cần đăng nhập) |
-| Tổng quan | ✅ | ✅ | ✅ (số liệu của mình) | ❌ |
-| Khoa khám | ✅ | 👁 | 👁 | ❌ |
-| Bác sĩ (+ tài khoản) | ✅ | 👁 | 👁 | ❌ |
-| Bệnh nhân / hồ sơ bệnh án | ✅ | ✅ | ✅ Sửa hồ sơ | ✅ (chỉ hồ sơ của mình) |
-| Lịch khám | ✅ | ✅ | ✅ (lịch của mình) | ✅ (xem lịch sử khi đăng nhập) |
-| Đơn thuốc | ✅ | 👁 | ✅ Tạo đơn | 👁 (chỉ đơn của mình) |
-| Kho thuốc | ✅ | ❌ | 👁 | ❌ |
-| Dịch vụ & Bảng giá | ✅ | 👁 | ❌ | ❌ |
-| Hóa đơn | ✅ | ✅ | ❌ | 👁 (chỉ hóa đơn của mình) |
-| Báo cáo thống kê | ✅ | ❌ | ❌ | ❌ |
-| Tài khoản nhân viên | ✅ | ❌ | ❌ | ❌ |
-| Chat AI tư vấn | ✅ | ✅ | ✅ | ✅ (trang công khai, không cần đăng nhập) |
-
----
-
-## 10. Đẩy lên GitHub
-
-```bash
-git init
-git add .
-git commit -m "Initial commit: Hệ thống quản lý phòng khám TMH An Tâm Đà Nẵng"
-git branch -M main
-git remote add origin https://github.com/<ten-tai-khoan>/<ten-repo>.git
-git push -u origin main
-```
-
-`.gitignore` đã loại trừ sẵn `venv/`, `.env`, `__pycache__/`, `staticfiles/` — **không** commit nhầm mật khẩu hay file rác.
-
-## 11. Deploy lên server riêng (VPS)
-
-Gợi ý nhanh nếu server đã cài Docker:
-```bash
-git clone https://github.com/<ten-tai-khoan>/<ten-repo>.git
-cd <ten-repo>
-cp .env.example .env   # sửa lại SECRET_KEY, DB_PASSWORD, ALLOWED_HOSTS=domain-cua-ban
-docker compose up -d --build
-docker compose exec web python manage.py seed_data
-docker compose exec web python manage.py createsuperuser
-```
-
-Sau đó đặt **Nginx** làm reverse proxy trỏ về cổng 8000, và dùng **Certbot** để có HTTPS miễn phí — bước này tùy nhà cung cấp VPS (DigitalOcean, Vultr, AWS Lightsail...), có thể hỏi thêm khi bạn thuê server cụ thể.
-
-## 12. Lưu ý cho báo cáo đồ án
-- Mật khẩu được Django **băm (hash)** tự động.
-- Chatbot chỉ tư vấn/chẩn đoán **sơ bộ**, không thay thế bác sĩ.
-- Khi deploy thật: đặt `DEBUG=False`, `ALLOWED_HOSTS` đúng domain, `SECRET_KEY` ngẫu nhiên mạnh, bật HTTPS.
+| Hiện tượng | Kiểm tra |
+| --- | --- |
+| Django không kết nối được MySQL | Kiểm tra dịch vụ MySQL đã chạy, tên database và các dòng `DB_*` trong `.env`. |
+| CSS hoặc ảnh thiếu khi `DEBUG=False` | Chạy lại `collectstatic --noinput`, khởi động lại Django và tải lại trang. |
+| Không có giờ trống để đặt | Kiểm tra ngày làm việc và khung giờ đã khai báo cho bác sĩ, lịch nghỉ và các lượt đã giữ chỗ. |
+| Mã ngắn không liên kết được ở trình duyệt khác | Dán đường dẫn xác nhận đầy đủ và nhập số điện thoại đã dùng khi đặt lịch. |
+| Gemini trả `503` hoặc hết thời gian chờ | Chatbot có thể dùng bộ quy tắc dự phòng. Câu hỏi giờ rảnh vẫn tra trực tiếp từ lịch phòng khám. |
+| SePay chưa cập nhật hóa đơn | Kiểm tra ngrok và Django đang chạy, URL webhook, khóa HMAC, tài khoản nhận, số tiền và nội dung chuyển khoản. Xem **Lịch sử gửi** trên SePay để biết trạng thái webhook. |
